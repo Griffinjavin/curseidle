@@ -1,0 +1,1045 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Curse of Aros — Pixel Idle</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      font-family: "Courier New", Courier, monospace;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #14191f;
+      color: #f6ebd4;
+    }
+    #game-wrap {
+      position: relative;
+      width: 100vw;
+      height: 100vh;
+    }
+    canvas#world {
+      display: block;
+      width: 100%;
+      height: 100%;
+      image-rendering: pixelated;
+      image-rendering: crisp-edges;
+      touch-action: none;
+    }
+
+    .side-badge {
+      position: absolute;
+      right: 14px;
+      top: 36%;
+      transform: translateY(-50%);
+      background: #c78b36;
+      border: 3px solid #4a2c12;
+      border-radius: 8px;
+      padding: 6px 8px;
+      box-shadow: 0 3px 0 #2b1809;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      cursor: pointer;
+      z-index: 12;
+    }
+    .side-badge .lamp { font-size: 20px; }
+    .side-badge .count {
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff4d2;
+      text-shadow: 1px 1px 0 #3b2009;
+    }
+
+    .hud-bottom {
+      position: absolute;
+      left: 50%;
+      bottom: 12px;
+      transform: translateX(-50%);
+      width: min(560px, calc(100vw - 24px));
+      z-index: 12;
+      pointer-events: none;
+    }
+    .status-strip {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #5b381b;
+      border: 3px solid #2e1a0b;
+      border-bottom: none;
+      border-radius: 8px 8px 0 0;
+      padding: 5px 8px;
+      pointer-events: auto;
+    }
+    .hp-box {
+      position: relative;
+      flex: 1;
+      height: 22px;
+      background: #3b1917;
+      border: 2px solid #241108;
+      border-radius: 4px;
+      overflow: hidden;
+    }
+    .hp-fill {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(180deg, #e04638, #a9241a);
+      transition: width 0.15s;
+    }
+    .hp-text {
+      position: relative;
+      top: -22px;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 1px 0 #1f0c09;
+    }
+    .lv-pill {
+      font-size: 12px;
+      font-weight: 900;
+      color: #ffdf85;
+      text-shadow: 1px 1px 0 #2b1708;
+      white-space: nowrap;
+    }
+    .icon-btn {
+      width: 28px;
+      height: 26px;
+      background: #8f5a2b;
+      border: 2px solid #351d0b;
+      border-radius: 5px;
+      color: #fff2ce;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+      display: grid;
+      place-items: center;
+    }
+    .icon-btn:active { transform: translateY(1px); }
+
+    .hotbar {
+      display: grid;
+      grid-template-columns: repeat(7, 1fr);
+      gap: 5px;
+      background: #4e2f16;
+      border: 3px solid #2e1a0b;
+      border-radius: 0 0 8px 8px;
+      padding: 6px;
+      pointer-events: auto;
+    }
+    .slot {
+      aspect-ratio: 1 / 1;
+      background: #b88346;
+      border: 2px solid #4c2d12;
+      box-shadow: inset 2px 2px 0 #d5a365, inset -2px -2px 0 #8a5b28;
+      border-radius: 4px;
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      cursor: pointer;
+    }
+    .slot .qty {
+      position: absolute;
+      right: 2px;
+      bottom: 1px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 1px 0 #261406;
+    }
+
+    .action-btn {
+      position: absolute;
+      right: 16px;
+      bottom: 20px;
+      width: 68px;
+      height: 68px;
+      border-radius: 10px;
+      background: #b57e42;
+      border: 3px solid #361e0b;
+      box-shadow: 0 4px 0 #261406, inset 2px 2px 0 #d9a86c;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 30px;
+      cursor: pointer;
+      z-index: 14;
+    }
+    .action-btn:active { transform: translateY(2px); }
+
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.55);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 25;
+      padding: 12px;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal-window {
+      width: min(760px, 96vw);
+      max-height: 88vh;
+      background: #d6a464;
+      border: 4px solid #3d220c;
+      border-radius: 10px;
+      box-shadow: 0 8px 0 #221206;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+      color: #3b2009;
+    }
+    .modal-header {
+      background: #9c6632;
+      border-bottom: 3px solid #3d220c;
+      padding: 8px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .modal-title {
+      font-weight: 900;
+      font-size: 18px;
+      color: #fff3d1;
+      text-shadow: 2px 2px 0 #3b2009;
+    }
+    .close-btn {
+      background: #d94b38;
+      border: 2px solid #3d220c;
+      color: #fff;
+      font-weight: 900;
+      min-width: 28px;
+      height: 28px;
+      padding: 0 6px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .modal-body {
+      padding: 12px;
+      overflow-y: auto;
+      flex: 1;
+    }
+    .modal-footer {
+      background: #875527;
+      border-top: 3px solid #3d220c;
+      padding: 7px 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      color: #fff2ce;
+      font-weight: 900;
+      font-size: 13px;
+    }
+    .buy-btn {
+      background: #d44bd4;
+      border: 2px solid #3d220c;
+      color: #fff;
+      font-weight: 900;
+      padding: 4px 12px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+
+    .inv-layout {
+      display: grid;
+      grid-template-columns: 1.45fr 1fr;
+      gap: 12px;
+    }
+    @media (max-width: 640px) { .inv-layout { grid-template-columns: 1fr; } }
+    .inv-grid {
+      display: grid;
+      grid-template-columns: repeat(6, 1fr);
+      gap: 6px;
+    }
+    .inv-cell {
+      aspect-ratio: 1 / 1;
+      background: #b58043;
+      border: 2px solid #593515;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+      position: relative;
+    }
+    .inv-cell .cnt {
+      position: absolute;
+      right: 3px;
+      bottom: 1px;
+      font-size: 10px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 1px 0 #2b1606;
+    }
+    .gear-box {
+      background: #c38e4e;
+      border: 2px solid #69401a;
+      border-radius: 7px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .gear-row { display: flex; justify-content: center; gap: 8px; }
+    .gear-slot {
+      width: 48px;
+      height: 48px;
+      background: #9d6931;
+      border: 2px solid #47290e;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 22px;
+    }
+    .stats-list {
+      font-size: 12px;
+      font-weight: 800;
+      line-height: 1.5;
+      background: #b58043;
+      padding: 8px;
+      border-radius: 6px;
+      border: 2px solid #69401a;
+    }
+
+    .stat-layout {
+      display: grid;
+      grid-template-columns: 110px 1fr;
+      gap: 12px;
+    }
+    .stat-tabs { display: flex; flex-direction: column; gap: 8px; }
+    .stat-tab {
+      background: #9f6a32;
+      border: 2px solid #47290e;
+      border-radius: 6px;
+      padding: 8px;
+      text-align: center;
+      font-weight: 900;
+      cursor: pointer;
+      color: #fff3d1;
+    }
+    .stat-tab.active { background: #e8b468; color: #2e1807; }
+    .stat-card {
+      background: #c59152;
+      border: 2px solid #5e3917;
+      border-radius: 7px;
+      padding: 10px;
+    }
+    .alloc-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: #a87339;
+      padding: 6px 10px;
+      border-radius: 5px;
+      margin-top: 8px;
+      font-weight: 900;
+    }
+    .mini-btn {
+      width: 26px;
+      height: 26px;
+      font-weight: 900;
+      border: 2px solid #3d220c;
+      background: #e6b46a;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    .action-row { display: flex; gap: 10px; margin-top: 12px; }
+    .btn-reset {
+      flex: 1;
+      padding: 8px;
+      font-weight: 900;
+      background: #e06d3b;
+      border: 2px solid #3d220c;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+    }
+    .btn-apply {
+      flex: 1;
+      padding: 8px;
+      font-weight: 900;
+      background: #5cb85c;
+      border: 2px solid #244724;
+      border-radius: 6px;
+      color: #fff;
+      cursor: pointer;
+    }
+
+    .skills-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 560px) { .skills-grid { grid-template-columns: 1fr; } }
+    .skill-tile {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: #c59152;
+      border: 2px solid #5e3917;
+      border-radius: 7px;
+      padding: 8px;
+      cursor: pointer;
+    }
+    .skill-bar {
+      width: 100%;
+      height: 10px;
+      background: #4a2d13;
+      border-radius: 4px;
+      overflow: hidden;
+      margin-top: 4px;
+    }
+    .skill-fill { height: 100%; background: #49b85c; }
+
+    .dex-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(54px, 1fr));
+      gap: 8px;
+    }
+    .dex-cell {
+      aspect-ratio: 1 / 1;
+      background: #b58043;
+      border: 2px solid #593515;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+    }
+    .dex-cell.locked { filter: brightness(0.18) contrast(1.4); }
+
+    .map-stage {
+      position: relative;
+      width: 100%;
+      height: 340px;
+      overflow: hidden;
+      border: 3px solid #3d220c;
+      border-radius: 6px;
+      background: #223548;
+    }
+    .map-controls {
+      position: absolute;
+      right: 10px;
+      top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 4;
+    }
+    .markers-toggle {
+      position: absolute;
+      left: 50%;
+      top: 8px;
+      transform: translateX(-50%);
+      z-index: 4;
+      background: #4e9e38;
+      border: 2px solid #244718;
+      color: #fff;
+      font-weight: 900;
+      padding: 4px 10px;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="game-wrap">
+    <canvas id="world"></canvas>
+
+    <div class="side-badge" id="event-badge" title="Daily Rewards">
+      <span class="lamp">🪔</span>
+      <span class="count" id="badge-count">0</span>
+    </div>
+
+    <div class="action-btn" id="action-btn" title="Interact / Attack / Gather">⚔️</div>
+
+    <div class="hud-bottom">
+      <div class="status-strip">
+        <div class="hp-box">
+          <div class="hp-fill" id="hp-fill"></div>
+          <div class="hp-text" id="hp-text">Health: 4666 / 4240</div>
+        </div>
+        <div class="lv-pill" id="lv-pill">Level 174</div>
+        <button class="icon-btn" id="open-inv" title="Inventory & Gear">🎒</button>
+        <button class="icon-btn" id="open-map" title="World Map">🗺️</button>
+        <button class="icon-btn" id="open-stats" title="Stats & Skills">📊</button>
+      </div>
+      <div class="hotbar" id="hotbar"></div>
+    </div>
+
+    <div class="modal-backdrop" id="modal-backdrop">
+      <div class="modal-window">
+        <div class="modal-header">
+          <span class="modal-title" id="modal-title">Inventory</span>
+          <div style="display:flex; gap:6px;">
+            <button class="close-btn" style="background:#8f5a2b; font-size:12px;" id="switch-stats">Stats</button>
+            <button class="close-btn" style="background:#8f5a2b; font-size:12px;" id="switch-skills">Skills</button>
+            <button class="close-btn" style="background:#8f5a2b; font-size:12px;" id="switch-dex">Dex</button>
+            <button class="close-btn" id="close-modal">✕</button>
+          </div>
+        </div>
+        <div class="modal-body" id="modal-body"></div>
+        <div class="modal-footer">
+          <span id="gold-readout">🪙 13,925,863</span>
+          <div style="display:flex; align-items:center; gap:8px;">
+            <span id="gem-readout">💎 100</span>
+            <button class="buy-btn" id="buy-btn">Buy</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const canvas = document.getElementById("world");
+    const ctx = canvas.getContext("2d");
+
+    const game = {
+      hp: 4666,
+      maxHp: 4240,
+      level: 174,
+      gold: 13925863,
+      gems: 100,
+      mode: "combat",
+      player: { x: 760, y: 420, speed: 175, walkPhase: 0 },
+      camera: { x: 760, y: 420, zoom: 1.35 },
+      joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
+      floating: [],
+      activeModal: null,
+      statTab: "fortification",
+      pendingFortPoints: 1,
+      stats: { hpBonus: 120, defence: 52, control: 40, spellpower: 124, aim: 1, drawback: 1 },
+      showMapMarkers: true,
+      mapZoom: 1,
+      mapPan: { x: 0, y: 0 },
+      skills: [
+        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 64, color: "#8c5828" },
+        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 78, color: "#6c7a89" },
+        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 100, color: "#3898c8" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 15, color: "#b87a3d" },
+        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 88, color: "#d97736" },
+        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 52, color: "#c94a38" },
+        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 40, color: "#58b368" },
+        { id: "sailing", name: "Sailing (Soon)", icon: "⛵", level: 1, xp: 0, color: "#5c768d" }
+      ],
+      gear: { helm: "🛡️", cape: "🧥", amulet: "📿", weapon: "⚔️", chest: "🦺", shield: "🛡️", ring: "💍", boots: "🥾", pet: "🦉" },
+      hotbar: [
+        { icon: "🍖", qty: null, heal: 350 },
+        { icon: "🥩", qty: null, heal: 500 },
+        { icon: "🐟", qty: null, heal: 420 },
+        { icon: "🧪", qty: null, heal: 650 },
+        { icon: "🍷", qty: 115, heal: 800 },
+        { icon: "🍶", qty: 173, heal: 1200 },
+        { icon: "📜", qty: null, heal: 0 }
+      ],
+      inventory: [
+        { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
+        { icon: "🪵", count: 84 }, { icon: "🪨", count: 61 }, { icon: "💎", count: 12 },
+        { icon: "🧪", count: 24 }, { icon: "🥩", count: 18 }, { icon: "⚔️", count: 1 }
+      ],
+      dexEntries: [
+        { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🦉", unlocked: true },
+        { icon: "🐉", unlocked: true }, { icon: "🦀", unlocked: true }, { icon: "🐟", unlocked: true },
+        { icon: "🪨", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "🧪", unlocked: true },
+        { icon: "🐺", unlocked: false }, { icon: "🧙", unlocked: false }, { icon: "🦴", unlocked: false },
+        { icon: "🦂", unlocked: false }, { icon: "👻", unlocked: false }, { icon: "🕷️", unlocked: false },
+        { icon: "🔥", unlocked: false }, { icon: "❄️", unlocked: false }, { icon: "👑", unlocked: false }
+      ],
+      mobs: [
+        { id: "c1", name: "Chicken", lv: 1, x: 540, y: 260, hp: 30, maxHp: 30, kind: "chicken" },
+        { id: "c2", name: "Chicken", lv: 1, x: 640, y: 310, hp: 30, maxHp: 30, kind: "chicken" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 880, y: 290, hp: 240, maxHp: 240, kind: "fiend" },
+        { id: "f2", name: "Forest Fiend", lv: 53, x: 960, y: 380, hp: 240, maxHp: 240, kind: "fiend" },
+        { id: "f3", name: "Forest Fiend", lv: 53, x: 840, y: 470, hp: 240, maxHp: 240, kind: "fiend" }
+      ],
+      props: [
+        { x: 470, y: 210, kind: "pine" }, { x: 430, y: 330, kind: "oak" }, { x: 510, y: 460, kind: "pine" },
+        { x: 990, y: 210, kind: "pine" }, { x: 1040, y: 320, kind: "oak" }, { x: 930, y: 530, kind: "pine" },
+        { x: 460, y: 550, kind: "rock" }, { x: 980, y: 490, kind: "rock" }
+      ]
+    };
+
+    function resize() {
+      canvas.width = window.innerWidth;
+      canvas.height = window.innerHeight;
+      game.joy.baseY = canvas.height - 125;
+      game.joy.curY = game.joy.baseY;
+    }
+    window.addEventListener("resize", resize);
+    resize();
+
+    function spawnFloat(x, y, text, color = "#ffd966") {
+      game.floating.push({ x, y, text, color, life: 1.0 });
+    }
+
+    function drawPixelRect(x, y, w, h, fill, outline = "#1e1208", lw = 2) {
+      ctx.fillStyle = fill;
+      ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      if (outline) {
+        ctx.strokeStyle = outline;
+        ctx.lineWidth = lw;
+        ctx.strokeRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+      }
+    }
+
+    function drawBarn(x, y) {
+      drawPixelRect(x - 66, y - 84, 132, 84, "#c9382b", "#291409", 3);
+      ctx.fillStyle = "#8e231b";
+      ctx.strokeStyle = "#291409";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.moveTo(x - 74, y - 84);
+      ctx.lineTo(x, y - 134);
+      ctx.lineTo(x + 74, y - 84);
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+      drawPixelRect(x - 24, y - 48, 48, 48, "#7c4720", "#291409", 2);
+      drawPixelRect(x - 14, y - 106, 28, 22, "#e7d8b1", "#291409", 2);
+    }
+
+    function drawTree(x, y, kind) {
+      drawPixelRect(x - 6, y - 18, 12, 18, "#6e421d", "#241307", 2);
+      if (kind === "pine") {
+        for (let layer = 0; layer < 3; layer++) {
+          const w = 44 - layer * 9;
+          const topY = y - 28 - layer * 16;
+          ctx.fillStyle = layer === 2 ? "#499c54" : "#2f7342";
+          ctx.strokeStyle = "#172b1b";
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(x - w / 2, topY);
+          ctx.lineTo(x, topY - 22);
+          ctx.lineTo(x + w / 2, topY);
+          ctx.closePath();
+          ctx.fill();
+          ctx.stroke();
+        }
+      } else {
+        ctx.fillStyle = "#5cb85c";
+        ctx.strokeStyle = "#19331b";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(x, y - 34, 22, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      }
+    }
+
+    function drawRock(x, y) {
+      ctx.fillStyle = "#7d8b99";
+      ctx.strokeStyle = "#222930";
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.ellipse(x, y - 8, 18, 12, 0, 0, Math.PI * 2);
+      ctx.fill();
+      ctx.stroke();
+    }
+
+    function drawMob(m) {
+      const isFiend = m.kind === "fiend";
+      drawPixelRect(m.x - (isFiend ? 16 : 11), m.y - (isFiend ? 26 : 18), isFiend ? 32 : 22, isFiend ? 26 : 18, isFiend ? "#4c6b34" : "#f7f4eb", "#18140e", 2);
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = isFiend ? "#9be564" : "#ffe680";
+      ctx.fillText(`${m.name} ${m.lv}`, m.x, m.y - (isFiend ? 34 : 26));
+      const barW = 34;
+      ctx.fillStyle = "#2b1210";
+      ctx.fillRect(m.x - barW / 2, m.y - (isFiend ? 30 : 22), barW, 5);
+      ctx.fillStyle = "#e63946";
+      ctx.fillRect(m.x - barW / 2, m.y - (isFiend ? 30 : 22), barW * Math.max(0, m.hp / m.maxHp), 5);
+    }
+
+    function drawPlayer(p) {
+      const bob = Math.sin(p.walkPhase) * 2.5;
+      ctx.fillStyle = "rgba(0,0,0,0.35)";
+      ctx.beginPath();
+      ctx.ellipse(p.x, p.y + 2, 13, 6, 0, 0, Math.PI * 2);
+      ctx.fill();
+      drawPixelRect(p.x - 10, p.y - 20 + bob, 20, 14, "#355c7d", "#14100c", 2);
+      drawPixelRect(p.x - 9, p.y - 34 + bob, 18, 15, "#f0c290", "#14100c", 2);
+      drawPixelRect(p.x - 10, p.y - 37 + bob, 20, 7, "#52657a", "#14100c", 2);
+
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#7ef06b";
+      ctx.fillText("WavyJaVy", p.x, p.y - 54 + bob);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(String(game.level), p.x, p.y - 42 + bob);
+    }
+
+    function drawWorld() {
+      ctx.save();
+      ctx.fillStyle = "#2499c7";
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      ctx.translate(canvas.width / 2, canvas.height / 2);
+      ctx.scale(game.camera.zoom, game.camera.zoom);
+      ctx.translate(-game.camera.x, -game.camera.y);
+
+      ctx.fillStyle = "#b87a46";
+      ctx.fillRect(360, 120, 820, 560);
+      ctx.strokeStyle = "#8a562b";
+      ctx.lineWidth = 4;
+      ctx.strokeRect(360, 120, 820, 560);
+
+      for (let row = 0; row < 5; row++) {
+        for (let col = 0; col < 5; col++) {
+          drawPixelRect(640 + col * 24, 520 + row * 22, 24, 22, "#9c6332", "#38200c", 2);
+        }
+      }
+
+      const items = [
+        { y: 490, draw: () => drawBarn(760, 490) },
+        ...game.props.map((pr) => ({
+          y: pr.y,
+          draw: () => (pr.kind === "rock" ? drawRock(pr.x, pr.y) : drawTree(pr.x, pr.y, pr.kind))
+        })),
+        ...game.mobs.map((m) => ({ y: m.y, draw: () => drawMob(m) })),
+        { y: game.player.y, draw: () => drawPlayer(game.player) }
+      ].sort((a, b) => a.y - b.y);
+
+      for (const it of items) it.draw();
+
+      for (const fl of game.floating) {
+        ctx.font = "bold 14px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#1a120a";
+        ctx.fillText(fl.text, fl.x + 1, fl.y + 1);
+        ctx.fillStyle = fl.color;
+        ctx.fillText(fl.text, fl.x, fl.y);
+      }
+
+      ctx.restore();
+
+      if (game.joy.active) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255,245,220,0.45)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(game.joy.baseX, game.joy.baseY, 44, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.fillStyle = "rgba(255,230,175,0.55)";
+        ctx.beginPath();
+        ctx.arc(game.joy.curX, game.joy.curY, 18, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
+    }
+
+    function performAction() {
+      const p = game.player;
+      if (game.mode === "fishing") {
+        game.inventory[0].count += 1;
+        spawnFloat(p.x, p.y - 48, "+1 Fish", "#7be0ff");
+        return;
+      }
+      if (game.mode === "woodcutting") {
+        game.inventory[3].count += 1;
+        spawnFloat(p.x, p.y - 48, "+1 Log", "#d9a05b");
+        return;
+      }
+      if (game.mode === "mining") {
+        game.inventory[4].count += 1;
+        spawnFloat(p.x, p.y - 48, "+1 Ore", "#b8c7d9");
+        return;
+      }
+
+      let nearest = null;
+      let bestDist = 110;
+      for (const m of game.mobs) {
+        const d = Math.hypot(m.x - p.x, m.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          nearest = m;
+        }
+      }
+      if (nearest) {
+        const dmg = 45 + Math.floor(Math.random() * 35);
+        nearest.hp -= dmg;
+        spawnFloat(nearest.x, nearest.y - 42, `-${dmg}`, "#ff6b6b");
+        if (nearest.hp <= 0) {
+          nearest.hp = nearest.maxHp;
+          game.gold += 120;
+          spawnFloat(nearest.x, nearest.y - 58, "+120g", "#ffd966");
+          updateHud();
+        }
+      } else {
+        spawnFloat(p.x, p.y - 46, "Swing!", "#fff2cc");
+      }
+    }
+
+    document.getElementById("action-btn").onclick = performAction;
+
+    canvas.addEventListener("pointerdown", (e) => {
+      if (e.clientX < canvas.width * 0.55) {
+        game.joy.active = true;
+        game.joy.baseX = e.clientX;
+        game.joy.baseY = e.clientY;
+        game.joy.curX = e.clientX;
+        game.joy.curY = e.clientY;
+      }
+    });
+    canvas.addEventListener("pointermove", (e) => {
+      if (!game.joy.active) return;
+      const maxR = 44;
+      const rawDx = e.clientX - game.joy.baseX;
+      const rawDy = e.clientY - game.joy.baseY;
+      const dist = Math.hypot(rawDx, rawDy);
+      const clamped = Math.min(maxR, dist);
+      const angle = Math.atan2(rawDy, rawDx);
+      game.joy.curX = game.joy.baseX + Math.cos(angle) * clamped;
+      game.joy.curY = game.joy.baseY + Math.sin(angle) * clamped;
+      game.joy.dx = dist > 6 ? Math.cos(angle) * (clamped / maxR) : 0;
+      game.joy.dy = dist > 6 ? Math.sin(angle) * (clamped / maxR) : 0;
+    });
+    window.addEventListener("pointerup", () => {
+      game.joy.active = false;
+      game.joy.dx = 0;
+      game.joy.dy = 0;
+    });
+
+    function updateHud() {
+      document.getElementById("hp-text").textContent = `Health: ${game.hp} / ${game.maxHp}`;
+      document.getElementById("hp-fill").style.width = `${Math.min(100, (game.hp / game.maxHp) * 100)}%`;
+      document.getElementById("lv-pill").textContent = `Level ${game.level}`;
+      document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
+      document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
+
+      const hb = document.getElementById("hotbar");
+      hb.innerHTML = "";
+      game.hotbar.forEach((slot) => {
+        const el = document.createElement("div");
+        el.className = "slot";
+        el.innerHTML = `<span>${slot.icon}</span>${slot.qty ? `<span class="qty">${slot.qty}</span>` : ""}`;
+        el.onclick = () => {
+          if (slot.heal) {
+            game.hp = Math.min(game.maxHp, game.hp + slot.heal);
+            spawnFloat(game.player.x, game.player.y - 45, `+${slot.heal} HP`, "#6ee787");
+            updateHud();
+          }
+        };
+        hb.appendChild(el);
+      });
+    }
+
+    const backdrop = document.getElementById("modal-backdrop");
+    const modalTitle = document.getElementById("modal-title");
+    const modalBody = document.getElementById("modal-body");
+
+    function openModal(tab) {
+      game.activeModal = tab;
+      backdrop.classList.add("open");
+      renderModal();
+    }
+    function closeModal() {
+      game.activeModal = null;
+      backdrop.classList.remove("open");
+    }
+
+    function renderModal() {
+      const prevScroll = modalBody.scrollTop;
+      if (game.activeModal === "inventory") {
+        modalTitle.textContent = "Inventory";
+        const cells = Array.from({ length: 24 }, (_, i) => {
+          const item = game.inventory[i];
+          return `<div class="inv-cell">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
+        }).join("");
+        modalBody.innerHTML = `
+          <div class="inv-layout">
+            <div class="inv-grid">${cells}</div>
+            <div class="gear-box">
+              <div class="gear-row"><div class="gear-slot">${game.gear.helm}</div></div>
+              <div class="gear-row"><div class="gear-slot">${game.gear.cape}</div><div class="gear-slot">${game.gear.amulet}</div></div>
+              <div class="gear-row"><div class="gear-slot">${game.gear.weapon}</div><div class="gear-slot">${game.gear.chest}</div><div class="gear-slot">${game.gear.shield}</div></div>
+              <div class="gear-row"><div class="gear-slot">${game.gear.ring}</div><div class="gear-slot">${game.gear.boots}</div></div>
+              <div class="stats-list">
+                <div>HP Bonus: +${game.stats.hpBonus}</div>
+                <div>Defence: +${game.stats.defence}</div>
+                <div>Control: +${game.stats.control}</div>
+                <div>Spellpower: +${game.stats.spellpower}</div>
+              </div>
+            </div>
+          </div>
+        `;
+      } else if (game.activeModal === "stats") {
+        modalTitle.textContent = "Stats";
+        const isFort = game.statTab === "fortification";
+        modalBody.innerHTML = `
+          <div class="stat-layout">
+            <div class="stat-tabs">
+              <div class="stat-tab ${game.statTab === "fortification" ? "active" : ""}" data-st="fortification">🛡️<br/>Fort</div>
+              <div class="stat-tab ${game.statTab === "magic" ? "active" : ""}" data-st="magic">🧙<br/>Magic</div>
+              <div class="stat-tab ${game.statTab === "ranged" ? "active" : ""}" data-st="ranged">🏹<br/>Range</div>
+            </div>
+            <div class="stat-card">
+              ${isFort ? `
+                <strong>Fortification Stats</strong>
+                <p style="font-size:12px; margin:6px 0;">Fortification points: ${game.pendingFortPoints}</p>
+                <div class="alloc-row">
+                  <span>HP: ${game.stats.hpBonus}</span>
+                  <div>
+                    <button class="mini-btn" id="hp-minus">-</button>
+                    <button class="mini-btn" id="hp-plus">+</button>
+                  </div>
+                </div>
+                <div class="alloc-row">
+                  <span>Defence: ${game.stats.defence}</span>
+                  <div>
+                    <button class="mini-btn" id="def-minus">-</button>
+                    <button class="mini-btn" id="def-plus">+</button>
+                  </div>
+                </div>
+                <div class="action-row">
+                  <button class="btn-reset" id="stat-reset">Reset</button>
+                  <button class="btn-apply" id="stat-apply">Apply</button>
+                </div>
+              ` : game.statTab === "magic" ? `
+                <strong>Magic Stats</strong>
+                <p style="font-size:12px;">Control: ${game.stats.control} • Spellpower: ${game.stats.spellpower}</p>
+              ` : `
+                <strong>Ranged Stats</strong>
+                <p style="font-size:12px;">Aim: ${game.stats.aim} • Drawback: ${game.stats.drawback}</p>
+              `}
+            </div>
+          </div>
+        `;
+        modalBody.querySelectorAll("[data-st]").forEach((el) => {
+          el.onclick = () => { game.statTab = el.dataset.st; renderModal(); };
+        });
+        const hpPlus = document.getElementById("hp-plus");
+        if (hpPlus) {
+          hpPlus.onclick = () => { if (game.pendingFortPoints > 0) { game.stats.hpBonus += 10; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("hp-minus").onclick = () => { game.stats.hpBonus = Math.max(0, game.stats.hpBonus - 10); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("def-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.defence += 1; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("def-minus").onclick = () => { game.stats.defence = Math.max(0, game.stats.defence - 1); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("stat-reset").onclick = () => { game.stats.hpBonus = 0; game.stats.defence = 0; game.pendingFortPoints = 5; renderModal(); };
+          document.getElementById("stat-apply").onclick = () => { game.maxHp = 4240 + game.stats.hpBonus; game.hp = game.maxHp; updateHud(); renderModal(); };
+        }
+      } else if (game.activeModal === "skills") {
+        modalTitle.textContent = "Skills";
+        modalBody.innerHTML = `
+          <div class="skills-grid">
+            ${game.skills.map((s) => `
+              <div class="skill-tile" data-skill="${s.id}">
+                <div style="font-size:26px;">${s.icon}</div>
+                <div style="flex:1;">
+                  <div style="display:flex; justify-content:space-between; font-weight:900; font-size:13px;">
+                    <span>${s.name}</span><span>Lv ${s.level}</span>
+                  </div>
+                  <div class="skill-bar"><div class="skill-fill" style="width:${s.xp}%; background:${s.color};"></div></div>
+                </div>
+              </div>
+            `).join("")}
+          </div>
+        `;
+        modalBody.querySelectorAll("[data-skill]").forEach((tile) => {
+          tile.onclick = () => {
+            const key = tile.dataset.skill;
+            if (["woodcutting", "mining", "fishing"].includes(key)) {
+              game.mode = key;
+              document.getElementById("action-btn").textContent = tile.querySelector("div").textContent;
+              closeModal();
+            }
+          };
+        });
+      } else if (game.activeModal === "dex") {
+        const unlocked = game.dexEntries.filter((d) => d.unlocked).length;
+        modalTitle.textContent = `Arosdex (${unlocked}/${game.dexEntries.length})`;
+        modalBody.innerHTML = `
+          <div class="dex-grid">
+            ${game.dexEntries.map((d) => `<div class="dex-cell ${d.unlocked ? "" : "locked"}">${d.icon}</div>`).join("")}
+          </div>
+        `;
+      } else if (game.activeModal === "map") {
+        modalTitle.textContent = "World Map";
+        modalBody.innerHTML = `
+          <div class="map-stage" id="map-stage">
+            <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Show markers" : "Hide markers"}</button>
+            <div class="map-controls">
+              <button class="mini-btn" id="map-zoom-in">+</button>
+              <button class="mini-btn" id="map-zoom-out">-</button>
+            </div>
+            <canvas id="world-map-canvas" width="680" height="340"></canvas>
+          </div>
+        `;
+        const mCanvas = document.getElementById("world-map-canvas");
+        const mCtx = mCanvas.getContext("2d");
+        mCtx.save();
+        mCtx.translate(game.mapPan.x, game.mapPan.y);
+        mCtx.scale(game.mapZoom, game.mapZoom);
+        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 260, 220);
+        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(260, 0, 220, 220);
+        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(480, 0, 200, 220);
+        mCtx.fillStyle = "#2b4d6e"; mCtx.fillRect(0, 220, 680, 120);
+        if (game.showMapMarkers) {
+          const pins = [[90, 90, "🏠"], [190, 130, "⚔️"], [350, 95, "⛏️"], [540, 85, "❄️"], [420, 270, "💀"]];
+          mCtx.font = "18px sans-serif";
+          for (const [px, py, ic] of pins) mCtx.fillText(ic, px, py);
+        }
+        mCtx.restore();
+
+        document.getElementById("map-zoom-in").onclick = () => { game.mapZoom = Math.min(2.5, game.mapZoom + 0.25); renderModal(); };
+        document.getElementById("map-zoom-out").onclick = () => { game.mapZoom = Math.max(0.75, game.mapZoom - 0.25); renderModal(); };
+        document.getElementById("toggle-markers").onclick = () => { game.showMapMarkers = !game.showMapMarkers; renderModal(); };
+      }
+      modalBody.scrollTop = prevScroll;
+    }
+
+    document.getElementById("open-inv").onclick = () => openModal("inventory");
+    document.getElementById("open-map").onclick = () => openModal("map");
+    document.getElementById("open-stats").onclick = () => openModal("stats");
+    document.getElementById("switch-stats").onclick = () => openModal("stats");
+    document.getElementById("switch-skills").onclick = () => openModal("skills");
+    document.getElementById("switch-dex").onclick = () => openModal("dex");
+    document.getElementById("close-modal").onclick = closeModal;
+    backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
+
+    let lastTs = performance.now();
+    function tick(now) {
+      const dt = Math.min(0.2, (now - lastTs) / 1000);
+      lastTs = now;
+
+      if (game.joy.dx || game.joy.dy) {
+        game.player.x += game.joy.dx * game.player.speed * dt;
+        game.player.y += game.joy.dy * game.player.speed * dt;
+        game.player.walkPhase += dt * 11;
+      }
+
+      game.camera.x += (game.player.x - game.camera.x) * Math.min(1, dt * 8);
+      game.camera.y += (game.player.y - game.camera.y) * Math.min(1, dt * 8);
+
+      for (let i = game.floating.length - 1; i >= 0; i--) {
+        game.floating[i].y -= 24 * dt;
+        game.floating[i].life -= dt;
+        if (game.floating[i].life <= 0) game.floating.splice(i, 1);
+      }
+
+      drawWorld();
+      requestAnimationFrame(tick);
+    }
+
+    updateHud();
+    requestAnimationFrame(tick);
+  </script>
+</body>
+</html>
