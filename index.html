@@ -102,7 +102,7 @@
       height: 100%;
       width: 100%;
       background: linear-gradient(180deg, #e04638, #a9241a);
-      transition: width 0.15s;
+      transition: width 0.12s;
     }
     .hp-text {
       position: relative;
@@ -191,7 +191,11 @@
       cursor: pointer;
       z-index: 14;
     }
-    .action-btn:active { transform: translateY(2px); }
+    .action-btn.holding {
+      transform: translateY(2px);
+      border-color: #ffe07d;
+      box-shadow: 0 2px 0 #261406, inset 0 0 8px rgba(255, 224, 125, 0.7);
+    }
 
     .modal-backdrop {
       position: fixed;
@@ -411,6 +415,10 @@
       padding: 8px;
       cursor: pointer;
     }
+    .skill-tile.active-skill {
+      border-color: #2f7d32;
+      box-shadow: inset 0 0 0 2px #6ee787;
+    }
     .skill-bar {
       width: 100%;
       height: 10px;
@@ -419,7 +427,7 @@
       overflow: hidden;
       margin-top: 4px;
     }
-    .skill-fill { height: 100%; background: #49b85c; }
+    .skill-fill { height: 100%; background: #49b85c; transition: width 0.15s; }
 
     .dex-grid {
       display: grid;
@@ -482,7 +490,7 @@
       <span class="count" id="badge-count">0</span>
     </div>
 
-    <div class="action-btn" id="action-btn" title="Interact / Attack / Gather">⚔️</div>
+    <div class="action-btn" id="action-btn" title="Hold to Attack / Gather">⚔️</div>
 
     <div class="hud-bottom">
       <div class="status-strip">
@@ -530,17 +538,22 @@
       hp: 4666,
       maxHp: 4240,
       level: 174,
+      xp: 0,
+      nextXp: 1000,
       gold: 13925863,
       gems: 100,
       mode: "combat",
-      player: { x: 760, y: 420, speed: 175, walkPhase: 0, facing: 1 },
+      holdingAction: false,
+      actionCooldown: 0,
+      mobAttackTimer: 0,
+      player: { x: 760, y: 420, speed: 175, walkPhase: 0 },
       camera: { x: 760, y: 420, zoom: 1.35 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
       activeModal: null,
       statTab: "fortification",
-      pendingFortPoints: 1,
-      stats: { hpBonus: 120, defence: 52, control: 40, spellpower: 124, aim: 1, drawback: 1 },
+      pendingFortPoints: 3,
+      stats: { hpBonus: 120, defence: 52, strength: 64, accuracy: 58, control: 40, spellpower: 124, aim: 1, drawback: 1 },
       showMapMarkers: true,
       mapZoom: 1,
       mapPan: { x: 0, y: 0 },
@@ -578,16 +591,21 @@
         { icon: "🔥", unlocked: false }, { icon: "❄️", unlocked: false }, { icon: "👑", unlocked: false }
       ],
       mobs: [
-        { id: "c1", name: "Chicken", lv: 1, x: 540, y: 260, hp: 30, maxHp: 30, kind: "chicken" },
-        { id: "c2", name: "Chicken", lv: 1, x: 640, y: 310, hp: 30, maxHp: 30, kind: "chicken" },
-        { id: "f1", name: "Forest Fiend", lv: 53, x: 880, y: 290, hp: 240, maxHp: 240, kind: "fiend" },
-        { id: "f2", name: "Forest Fiend", lv: 53, x: 960, y: 380, hp: 240, maxHp: 240, kind: "fiend" },
-        { id: "f3", name: "Forest Fiend", lv: 53, x: 840, y: 470, hp: 240, maxHp: 240, kind: "fiend" }
+        { id: "c1", name: "Chicken", lv: 1, x: 540, y: 260, homeX: 540, homeY: 260, hp: 30, maxHp: 30, atk: 4, gold: 45, xp: 55, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
+        { id: "c2", name: "Chicken", lv: 1, x: 640, y: 310, homeX: 640, homeY: 310, hp: 30, maxHp: 30, atk: 4, gold: 50, xp: 55, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 880, y: 290, homeX: 880, homeY: 290, hp: 240, maxHp: 240, atk: 24, gold: 260, xp: 240, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
+        { id: "f2", name: "Forest Fiend", lv: 53, x: 960, y: 380, homeX: 960, homeY: 380, hp: 240, maxHp: 240, atk: 24, gold: 280, xp: 240, dropIcon: "💎", respawnAt: 0, kind: "fiend" },
+        { id: "f3", name: "Forest Fiend", lv: 53, x: 840, y: 470, homeX: 840, homeY: 470, hp: 240, maxHp: 240, atk: 26, gold: 310, xp: 260, dropIcon: "🥩", respawnAt: 0, kind: "fiend" }
       ],
       props: [
-        { x: 470, y: 210, kind: "pine" }, { x: 430, y: 330, kind: "oak" }, { x: 510, y: 460, kind: "pine" },
-        { x: 990, y: 210, kind: "pine" }, { x: 1040, y: 320, kind: "oak" }, { x: 930, y: 530, kind: "pine" },
-        { x: 460, y: 550, kind: "rock" }, { x: 980, y: 490, kind: "rock" }
+        { x: 470, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 14, depletedUntil: 0 },
+        { x: 430, y: 330, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 18, depletedUntil: 0 },
+        { x: 510, y: 460, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 14, depletedUntil: 0 },
+        { x: 990, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 16, depletedUntil: 0 },
+        { x: 1040, y: 320, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 20, depletedUntil: 0 },
+        { x: 930, y: 530, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 16, depletedUntil: 0 },
+        { x: 460, y: 550, kind: "rock", skill: "mining", itemIcon: "🪨", xpGain: 18, depletedUntil: 0 },
+        { x: 980, y: 490, kind: "rock", skill: "mining", itemIcon: "🪨", xpGain: 22, depletedUntil: 0 }
       ]
     };
 
@@ -608,6 +626,42 @@
       game.floating.push({ x, y, text, color, life: 1.0 });
     }
 
+    function addInventoryItem(icon, amount = 1) {
+      const existing = game.inventory.find((i) => i.icon === icon);
+      if (existing) {
+        existing.count += amount;
+      } else if (game.inventory.length < 24) {
+        game.inventory.push({ icon, count: amount });
+      }
+      if (game.activeModal === "inventory") renderModal();
+    }
+
+    function grantCombatXp(amount) {
+      game.xp += amount;
+      while (game.xp >= game.nextXp) {
+        game.xp -= game.nextXp;
+        game.level += 1;
+        game.nextXp = Math.round(game.nextXp * 1.15 + 150);
+        game.pendingFortPoints += 2;
+        game.maxHp += 25;
+        game.hp = game.maxHp;
+        spawnFloat(game.player.x, game.player.y - 68, `Level ${game.level}! (+2 Pts)`, "#7ef06b");
+      }
+    }
+
+    function grantSkillXp(skillId, amount) {
+      const sk = game.skills.find((s) => s.id === skillId);
+      if (!sk) return;
+      sk.xp += amount;
+      while (sk.xp >= 100 && sk.level < 120) {
+        sk.xp -= 100;
+        sk.level += 1;
+        spawnFloat(game.player.x, game.player.y - 66, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
+      }
+      if (sk.level >= 120) sk.xp = 100;
+      if (game.activeModal === "skills") renderModal();
+    }
+
     function px(x, y, w, h, fill) {
       ctx.fillStyle = fill;
       ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
@@ -623,19 +677,15 @@
     }
 
     function drawBarn(x, y) {
-      // Ground shadow
       px(x - 70, y - 4, 140, 10, "rgba(0,0,0,0.28)");
-      // Main barn walls + wood planks
       drawPixelRect(x - 66, y - 84, 132, 84, "#b83227", "#291409", 3);
       for (let bx = x - 54; bx <= x + 54; bx += 18) {
         px(bx, y - 82, 2, 80, "#8f2219");
       }
-      // White trim X-brace doors
       drawPixelRect(x - 26, y - 50, 52, 50, "#6e3d1a", "#291409", 2);
       px(x - 24, y - 50, 50, 4, "#f2e6c9");
       px(x - 24, y - 27, 50, 3, "#f2e6c9");
       px(x - 1, y - 50, 3, 50, "#291409");
-      // Gambrel-style roof
       ctx.fillStyle = "#7d1d16";
       ctx.strokeStyle = "#291409";
       ctx.lineWidth = 3;
@@ -648,20 +698,23 @@
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      // Roof trim highlight
       px(x - 50, y - 114, 100, 3, "#d95b4e");
-      // Hayloft window
       drawPixelRect(x - 14, y - 106, 28, 22, "#3a2312", "#f2e6c9", 2);
       px(x - 1, y - 105, 2, 20, "#f2e6c9");
       px(x - 13, y - 96, 26, 2, "#f2e6c9");
     }
 
-    function drawTree(x, y, kind) {
+    function drawTree(x, y, kind, depleted) {
       px(x - 16, y - 3, 32, 7, "rgba(0,0,0,0.28)");
-      // Trunk with bark shading
       drawPixelRect(x - 6, y - 20, 12, 20, "#6e421d", "#241307", 2);
       px(x - 4, y - 18, 3, 16, "#8c572b");
-
+      if (depleted) {
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe07d";
+        ctx.fillText("Regrowing...", x, y - 26);
+        return;
+      }
       if (kind === "pine") {
         const tiers = [
           { w: 48, topY: y - 48, botY: y - 18, dark: "#225732", mid: "#2f7342", hi: "#479955" },
@@ -679,12 +732,10 @@
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
-          // Pixel highlight & shadow blocks
           px(x - 4, t.topY + 6, 4, 8, t.hi);
           px(x + 2, t.botY - 6, t.w / 2 - 4, 4, t.dark);
         }
       } else {
-        // Layered pixel oak canopy
         drawPixelRect(x - 22, y - 48, 44, 28, "#38823c", "#162e18", 2);
         drawPixelRect(x - 16, y - 56, 32, 26, "#4ca34c", "#162e18", 2);
         px(x - 12, y - 52, 14, 8, "#72cc66");
@@ -692,27 +743,37 @@
       }
     }
 
-    function drawRock(x, y) {
+    function drawRock(x, y, depleted) {
       px(x - 18, y - 3, 36, 7, "rgba(0,0,0,0.28)");
+      if (depleted) {
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe07d";
+        ctx.fillText("Regrowing...", x, y - 14);
+        return;
+      }
       drawPixelRect(x - 16, y - 16, 32, 16, "#758494", "#1f262e", 2);
       drawPixelRect(x - 11, y - 22, 22, 10, "#8d9dad", "#1f262e", 2);
       px(x - 9, y - 20, 10, 4, "#b6c5d4");
       px(x + 4, y - 10, 10, 8, "#53606e");
     }
 
-    function drawMob(m) {
-      const bob = Math.sin(performance.now() * 0.005 + m.x) * 1.5;
+    function drawMob(m, now) {
+      if (m.respawnAt > now) {
+        ctx.font = "bold 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe07d";
+        ctx.fillText(`Respawning ${m.name}...`, m.homeX, m.homeY - 14);
+        return;
+      }
+      const bob = Math.sin(now * 0.005 + m.x) * 1.5;
       if (m.kind === "chicken") {
         px(m.x - 10, m.y - 2, 20, 5, "rgba(0,0,0,0.28)");
-        // Legs
         px(m.x - 5, m.y - 6, 2, 6, "#e89b25");
         px(m.x + 3, m.y - 6, 2, 6, "#e89b25");
-        // Body + tail
         drawPixelRect(m.x - 10, m.y - 18 + bob, 20, 13, "#f7f4eb", "#1c1610", 2);
         px(m.x - 13, m.y - 17 + bob, 4, 7, "#ded8c8");
-        // Wing
         drawPixelRect(m.x - 4, m.y - 15 + bob, 9, 6, "#e3dccb", "#5c5346", 1);
-        // Head, comb, beak, eye
         drawPixelRect(m.x + 3, m.y - 25 + bob, 10, 10, "#ffffff", "#1c1610", 2);
         px(m.x + 5, m.y - 29 + bob, 6, 4, "#d93829");
         px(m.x + 13, m.y - 21 + bob, 4, 3, "#f0a52b");
@@ -726,18 +787,13 @@
         px(m.x - barW / 2, m.y - 34, barW, 5, "#2b1210");
         px(m.x - barW / 2, m.y - 34, barW * Math.max(0, m.hp / m.maxHp), 5, "#e63946");
       } else {
-        // Forest Fiend pixel sprite
         px(m.x - 16, m.y - 3, 32, 7, "rgba(0,0,0,0.32)");
-        // Legs
         drawPixelRect(m.x - 11, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
         drawPixelRect(m.x + 3, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
-        // Torso + moss chest
         drawPixelRect(m.x - 15, m.y - 30 + bob, 30, 22, "#4c6b34", "#141a0e", 2);
         px(m.x - 9, m.y - 26 + bob, 18, 10, "#6c9448");
-        // Arms
         drawPixelRect(m.x - 21, m.y - 27 + bob, 6, 16, "#3f592b", "#141a0e", 2);
         drawPixelRect(m.x + 15, m.y - 27 + bob, 6, 16, "#3f592b", "#141a0e", 2);
-        // Horns + glowing eyes
         px(m.x - 13, m.y - 36 + bob, 4, 6, "#d9c79e");
         px(m.x + 9, m.y - 36 + bob, 4, 6, "#d9c79e");
         px(m.x - 8, m.y - 24 + bob, 4, 3, "#ff5959");
@@ -757,25 +813,15 @@
       const bob = Math.sin(p.walkPhase) * 2.5;
       const stride = Math.sin(p.walkPhase) * 3;
       px(p.x - 12, p.y - 2, 24, 6, "rgba(0,0,0,0.35)");
-
-      // Boots / legs
       drawPixelRect(p.x - 8, p.y - 8 + stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
       drawPixelRect(p.x + 2, p.y - 8 - stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
-
-      // Cape
       px(p.x - 11, p.y - 23 + bob, 22, 15, "#8f2424");
-
-      // Armored torso
       drawPixelRect(p.x - 10, p.y - 23 + bob, 20, 16, "#355c7d", "#14100c", 2);
       px(p.x - 6, p.y - 21 + bob, 12, 6, "#588bae");
-
-      // Shield (left) & Sword (right)
       drawPixelRect(p.x - 16, p.y - 22 + bob, 7, 12, "#8c9ba8", "#14100c", 2);
       px(p.x - 14, p.y - 20 + bob, 3, 8, "#d4af37");
       px(p.x + 12, p.y - 31 + bob, 3, 18, "#dce6f0");
       px(p.x + 10, p.y - 15 + bob, 7, 3, "#d4af37");
-
-      // Head + Steel Helm + Visor
       drawPixelRect(p.x - 9, p.y - 37 + bob, 18, 15, "#f0c290", "#14100c", 2);
       drawPixelRect(p.x - 10, p.y - 40 + bob, 20, 8, "#6c7f94", "#14100c", 2);
       px(p.x - 7, p.y - 38 + bob, 14, 2, "#a9bed4");
@@ -790,7 +836,7 @@
       ctx.fillText(String(game.level), p.x, p.y - 45 + bob);
     }
 
-    function drawWorld() {
+    function drawWorld(now) {
       ctx.save();
       ctx.fillStyle = "#2499c7";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -799,19 +845,16 @@
       ctx.scale(game.camera.zoom, game.camera.zoom);
       ctx.translate(-game.camera.x, -game.camera.y);
 
-      // Ground island
       ctx.fillStyle = "#b87a46";
       ctx.fillRect(360, 120, 820, 560);
       ctx.strokeStyle = "#8a562b";
       ctx.lineWidth = 4;
       ctx.strokeRect(360, 120, 820, 560);
 
-      // Subtle grass/dirt tufts
       px(490, 240, 16, 6, "#9e6436");
       px(680, 360, 20, 6, "#9e6436");
       px(860, 410, 18, 6, "#9e6436");
 
-      // Wooden dock
       for (let row = 0; row < 5; row++) {
         for (let col = 0; col < 5; col++) {
           drawPixelRect(640 + col * 24, 520 + row * 22, 24, 22, "#9c6332", "#38200c", 2);
@@ -821,11 +864,14 @@
 
       const items = [
         { y: 490, draw: () => drawBarn(760, 490) },
-        ...game.props.map((pr) => ({
-          y: pr.y,
-          draw: () => (pr.kind === "rock" ? drawRock(pr.x, pr.y) : drawTree(pr.x, pr.y, pr.kind))
-        })),
-        ...game.mobs.map((m) => ({ y: m.y, draw: () => drawMob(m) })),
+        ...game.props.map((pr) => {
+          const dep = pr.depletedUntil > now;
+          return {
+            y: pr.y,
+            draw: () => (pr.kind === "rock" ? drawRock(pr.x, pr.y, dep) : drawTree(pr.x, pr.y, pr.kind, dep))
+          };
+        }),
+        ...game.mobs.map((m) => ({ y: m.y, draw: () => drawMob(m, now) })),
         { y: game.player.y, draw: () => drawPlayer(game.player) }
       ].sort((a, b) => a.y - b.y);
 
@@ -857,49 +903,94 @@
       }
     }
 
-    function performAction() {
+    function runActionTick(now) {
       const p = game.player;
+
       if (game.mode === "fishing") {
-        game.inventory[0].count += 1;
-        spawnFloat(p.x, p.y - 48, "+1 Fish", "#7be0ff");
-        return;
-      }
-      if (game.mode === "woodcutting") {
-        game.inventory[3].count += 1;
-        spawnFloat(p.x, p.y - 48, "+1 Log", "#d9a05b");
-        return;
-      }
-      if (game.mode === "mining") {
-        game.inventory[4].count += 1;
-        spawnFloat(p.x, p.y - 48, "+1 Ore", "#b8c7d9");
+        addInventoryItem("🐟", 1);
+        grantSkillXp("fishing", 15);
+        spawnFloat(p.x, p.y - 48, "+1 Fish (+15 XP)", "#7be0ff");
+        updateHud();
         return;
       }
 
+      if (game.mode === "woodcutting" || game.mode === "mining") {
+        let closestProp = null;
+        let bestPropDist = 115;
+        for (const pr of game.props) {
+          if (pr.skill !== game.mode || pr.depletedUntil > now) continue;
+          const d = Math.hypot(pr.x - p.x, pr.y - p.y);
+          if (d < bestPropDist) {
+            bestPropDist = d;
+            closestProp = pr;
+          }
+        }
+        if (closestProp) {
+          addInventoryItem(closestProp.itemIcon, 1);
+          grantSkillXp(game.mode, closestProp.xpGain);
+          spawnFloat(closestProp.x, closestProp.y - 40, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966");
+          if (Math.random() < 0.25) {
+            closestProp.depletedUntil = now + 4500;
+          }
+          updateHud();
+        } else {
+          spawnFloat(p.x, p.y - 46, "Move closer to node", "#fff2cc");
+        }
+        return;
+      }
+
+      // Combat mode: attack nearest alive mob within range
       let nearest = null;
-      let bestDist = 110;
+      let bestDist = 125;
       for (const m of game.mobs) {
+        if (m.respawnAt > now) continue;
         const d = Math.hypot(m.x - p.x, m.y - p.y);
         if (d < bestDist) {
           bestDist = d;
           nearest = m;
         }
       }
+
       if (nearest) {
-        const dmg = 45 + Math.floor(Math.random() * 35);
+        const hitChance = Math.min(0.98, 0.72 + game.stats.accuracy * 0.002);
+        if (Math.random() > hitChance) {
+          spawnFloat(nearest.x, nearest.y - 42, "Miss", "#d8d8d8");
+          return;
+        }
+        const dmg = 35 + Math.floor(game.stats.strength * 0.7) + Math.floor(Math.random() * 28);
         nearest.hp -= dmg;
         spawnFloat(nearest.x, nearest.y - 42, `-${dmg}`, "#ff6b6b");
+
         if (nearest.hp <= 0) {
           nearest.hp = nearest.maxHp;
-          game.gold += 120;
-          spawnFloat(nearest.x, nearest.y - 58, "+120g", "#ffd966");
+          nearest.respawnAt = now + 3500;
+          game.gold += nearest.gold;
+          grantCombatXp(nearest.xp);
+          addInventoryItem(nearest.dropIcon, 1);
+          spawnFloat(nearest.x, nearest.y - 58, `+${nearest.gold}g  ${nearest.dropIcon}`, "#ffd966");
           updateHud();
         }
       } else {
-        spawnFloat(p.x, p.y - 46, "Swing!", "#fff2cc");
+        spawnFloat(p.x, p.y - 46, "No mob in range", "#fff2cc");
       }
     }
 
-    document.getElementById("action-btn").onclick = performAction;
+    const actionBtn = document.getElementById("action-btn");
+    function startHoldAction() {
+      game.holdingAction = true;
+      actionBtn.classList.add("holding");
+      if (game.actionCooldown <= 0) {
+        runActionTick(performance.now());
+        game.actionCooldown = 0.75;
+      }
+    }
+    function stopHoldAction() {
+      game.holdingAction = false;
+      actionBtn.classList.remove("holding");
+    }
+    actionBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); startHoldAction(); });
+    window.addEventListener("pointerup", stopHoldAction);
+    window.addEventListener("pointercancel", stopHoldAction);
 
     canvas.addEventListener("pointerdown", (e) => {
       if (e.clientX < canvas.width * 0.55) {
@@ -985,9 +1076,9 @@
               <div class="gear-row"><div class="gear-slot">${game.gear.ring}</div><div class="gear-slot">${game.gear.boots}</div></div>
               <div class="stats-list">
                 <div>HP Bonus: +${game.stats.hpBonus}</div>
+                <div>Strength: +${game.stats.strength}</div>
+                <div>Accuracy: +${game.stats.accuracy}</div>
                 <div>Defence: +${game.stats.defence}</div>
-                <div>Control: +${game.stats.control}</div>
-                <div>Spellpower: +${game.stats.spellpower}</div>
               </div>
             </div>
           </div>
@@ -1005,12 +1096,26 @@
             <div class="stat-card">
               ${isFort ? `
                 <strong>Fortification Stats</strong>
-                <p style="font-size:12px; margin:6px 0;">Fortification points: ${game.pendingFortPoints}</p>
+                <p style="font-size:12px; margin:6px 0;">Stat points available: ${game.pendingFortPoints}</p>
                 <div class="alloc-row">
-                  <span>HP: ${game.stats.hpBonus}</span>
+                  <span>HP Bonus: ${game.stats.hpBonus}</span>
                   <div>
                     <button class="mini-btn" id="hp-minus">-</button>
                     <button class="mini-btn" id="hp-plus">+</button>
+                  </div>
+                </div>
+                <div class="alloc-row">
+                  <span>Strength: ${game.stats.strength}</span>
+                  <div>
+                    <button class="mini-btn" id="str-minus">-</button>
+                    <button class="mini-btn" id="str-plus">+</button>
+                  </div>
+                </div>
+                <div class="alloc-row">
+                  <span>Accuracy: ${game.stats.accuracy}</span>
+                  <div>
+                    <button class="mini-btn" id="acc-minus">-</button>
+                    <button class="mini-btn" id="acc-plus">+</button>
                   </div>
                 </div>
                 <div class="alloc-row">
@@ -1039,23 +1144,27 @@
         });
         const hpPlus = document.getElementById("hp-plus");
         if (hpPlus) {
-          hpPlus.onclick = () => { if (game.pendingFortPoints > 0) { game.stats.hpBonus += 10; game.pendingFortPoints--; renderModal(); } };
-          document.getElementById("hp-minus").onclick = () => { game.stats.hpBonus = Math.max(0, game.stats.hpBonus - 10); game.pendingFortPoints++; renderModal(); };
-          document.getElementById("def-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.defence += 1; game.pendingFortPoints--; renderModal(); } };
-          document.getElementById("def-minus").onclick = () => { game.stats.defence = Math.max(0, game.stats.defence - 1); game.pendingFortPoints++; renderModal(); };
-          document.getElementById("stat-reset").onclick = () => { game.stats.hpBonus = 0; game.stats.defence = 0; game.pendingFortPoints = 5; renderModal(); };
+          hpPlus.onclick = () => { if (game.pendingFortPoints > 0) { game.stats.hpBonus += 25; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("hp-minus").onclick = () => { game.stats.hpBonus = Math.max(0, game.stats.hpBonus - 25); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("str-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.strength += 2; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("str-minus").onclick = () => { game.stats.strength = Math.max(0, game.stats.strength - 2); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("acc-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.accuracy += 2; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("acc-minus").onclick = () => { game.stats.accuracy = Math.max(0, game.stats.accuracy - 2); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("def-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.defence += 2; game.pendingFortPoints--; renderModal(); } };
+          document.getElementById("def-minus").onclick = () => { game.stats.defence = Math.max(0, game.stats.defence - 2); game.pendingFortPoints++; renderModal(); };
+          document.getElementById("stat-reset").onclick = () => { game.stats.hpBonus = 0; game.stats.strength = 0; game.stats.accuracy = 0; game.stats.defence = 0; game.pendingFortPoints = 6; renderModal(); };
           document.getElementById("stat-apply").onclick = () => { game.maxHp = 4240 + game.stats.hpBonus; game.hp = game.maxHp; updateHud(); renderModal(); };
         }
       } else if (game.activeModal === "skills") {
-        modalTitle.textContent = "Skills";
+        modalTitle.textContent = "Skills (Max Lv 120)";
         modalBody.innerHTML = `
           <div class="skills-grid">
             ${game.skills.map((s) => `
-              <div class="skill-tile" data-skill="${s.id}">
+              <div class="skill-tile ${game.mode === s.id ? "active-skill" : ""}" data-skill="${s.id}">
                 <div style="font-size:26px;">${s.icon}</div>
                 <div style="flex:1;">
                   <div style="display:flex; justify-content:space-between; font-weight:900; font-size:13px;">
-                    <span>${s.name}</span><span>Lv ${s.level}</span>
+                    <span>${s.name}</span><span>Lv ${s.level}/120</span>
                   </div>
                   <div class="skill-bar"><div class="skill-fill" style="width:${s.xp}%; background:${s.color};"></div></div>
                 </div>
@@ -1068,7 +1177,7 @@
             const key = tile.dataset.skill;
             if (["woodcutting", "mining", "fishing"].includes(key)) {
               game.mode = key;
-              document.getElementById("action-btn").textContent = tile.querySelector("div").textContent;
+              actionBtn.textContent = tile.querySelector("div").textContent;
               closeModal();
             }
           };
@@ -1139,13 +1248,40 @@
       game.camera.x += (game.player.x - game.camera.x) * Math.min(1, dt * 8);
       game.camera.y += (game.player.y - game.camera.y) * Math.min(1, dt * 8);
 
+      if (game.actionCooldown > 0) {
+        game.actionCooldown = Math.max(0, game.actionCooldown - dt);
+      }
+      if (game.holdingAction && game.actionCooldown <= 0) {
+        runActionTick(now);
+        game.actionCooldown = 0.75;
+      }
+
+      // Enemy retaliation when close to an alive mob
+      game.mobAttackTimer += dt;
+      if (game.mobAttackTimer >= 1.5) {
+        game.mobAttackTimer = 0;
+        for (const m of game.mobs) {
+          if (m.respawnAt > now) continue;
+          const d = Math.hypot(m.x - game.player.x, m.y - game.player.y);
+          if (d < 85 && game.hp > 0) {
+            const evadeChance = Math.min(0.65, game.stats.defence * 0.004);
+            if (Math.random() > evadeChance) {
+              const taken = Math.max(1, m.atk - Math.floor(game.stats.defence * 0.15));
+              game.hp = Math.max(0, game.hp - taken);
+              spawnFloat(game.player.x, game.player.y - 42, `-${taken}`, "#ff9e64");
+              updateHud();
+            }
+          }
+        }
+      }
+
       for (let i = game.floating.length - 1; i >= 0; i--) {
         game.floating[i].y -= 24 * dt;
         game.floating[i].life -= dt;
         if (game.floating[i].life <= 0) game.floating.splice(i, 1);
       }
 
-      drawWorld();
+      drawWorld(now);
       requestAnimationFrame(tick);
     }
 
