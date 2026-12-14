@@ -701,6 +701,13 @@
     const skillDomMap = new Map();
     let skillsListEl = null;
 
+    function unlockDexIcon(icon) {
+      const entry = game.dexEntries.find((d) => d.icon === icon);
+      if (entry && !entry.unlocked) {
+        entry.unlocked = true;
+      }
+    }
+
     function pushLog(cls, text) {
       game.logs.push({ cls, text });
       if (game.logs.length > 3) game.logs.shift();
@@ -728,7 +735,7 @@
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
         if (showToast) {
-          spawnFloat(game.player.x, game.player.y - 52, "Game Saved", "#7ef06b");
+          spawnFloat(game.player.x, game.player.y - 74, "Game Saved", "#7ef06b", 13);
           pushLog("sys", "Saved progress to browser.");
         }
       } catch (_) {}
@@ -784,10 +791,18 @@
     resize();
 
     function spawnFloat(x, y, text, color = "#ffd966", size = 14) {
-      game.floating.push({ x, y, text, color, size, life: 1.05 });
+      // Stagger vertically against nearby active floating popups so numbers stay legible
+      let adjY = y;
+      for (const f of game.floating) {
+        if (Math.abs(f.x - x) < 42 && Math.abs(f.y - adjY) < 18) {
+          adjY -= 18;
+        }
+      }
+      game.floating.push({ x, y: adjY, text, color, size, life: 1.05 });
     }
 
     function addInventoryItem(icon, amount = 1) {
+      unlockDexIcon(icon);
       const existing = game.inventory.find((i) => i.icon === icon);
       if (existing) {
         existing.count += amount;
@@ -807,7 +822,7 @@
         game.pendingFortPoints += 2;
         game.maxHp += 25;
         game.hp = game.maxHp;
-        spawnFloat(game.player.x, game.player.y - 68, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
+        spawnFloat(game.player.x, game.player.y - 84, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
       }
     }
 
@@ -827,7 +842,7 @@
       while (sk.xp >= sk.nextXp && sk.level < MAX_SKILL_LEVEL) {
         sk.xp -= sk.nextXp;
         sk.level += 1;
-        spawnFloat(game.player.x, game.player.y - 66, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
+        spawnFloat(game.player.x, game.player.y - 80, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
       }
       if (sk.level >= MAX_SKILL_LEVEL) sk.xp = sk.nextXp;
       updateSkillRowInPlace(sk);
@@ -931,7 +946,6 @@
       }
       drawPixelRect(x - 16, y - 16, 32, 16, "#758494", "#1f262e", 2);
       drawPixelRect(x - 11, y - 22, 22, 10, "#8d9dad", "#1f262e", 2);
-      // Red/copper veins like the gameplay clip
       px(x - 10, y - 13, 5, 4, "#c94a38");
       px(x + 3, y - 18, 6, 4, "#c94a38");
       px(x - 2, y - 8, 5, 3, "#e06d53");
@@ -1130,7 +1144,7 @@
       const near = getNearbyDrop();
       if (!near) return;
       addInventoryItem(near.icon, 1);
-      spawnFloat(near.x, near.y - 24, `+1 ${near.icon}`, "#7ef06b");
+      spawnFloat(near.x, near.y - 28, `+1 ${near.icon}`, "#7ef06b", 13);
       pushLog("sys", `Picked up ${near.icon}`);
       game.groundDrops = game.groundDrops.filter((item) => item.id !== near.id);
       syncPickupButton();
@@ -1142,7 +1156,7 @@
       if (game.mode === "fishing") {
         addInventoryItem("🐟", 1);
         grantSkillXp("fishing", 150);
-        spawnFloat(p.x, p.y - 48, "+1 Fish (+150 XP)", "#7be0ff");
+        spawnFloat(p.x, p.y - 72, "+1 Fish (+150 XP)", "#7be0ff", 13);
         updateHud();
         return;
       }
@@ -1162,50 +1176,51 @@
           addInventoryItem(closestProp.itemIcon, 1);
           grantSkillXp(game.mode, closestProp.xpGain);
           const rolls = Math.floor(Math.random() * 8) + 1;
-          spawnFloat(closestProp.x, closestProp.y - 40, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966");
+          spawnFloat(closestProp.x, closestProp.y - 54, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966", 13);
           if (rolls === 1) closestProp.depletedUntil = now + 4500;
           updateHud();
         } else {
-          spawnFloat(p.x, p.y - 46, "Move closer to node", "#fff2cc");
+          spawnFloat(p.x, p.y - 72, "Move closer to node", "#fff2cc", 13);
         }
         return;
       }
 
-      // Cleave attack against nearby alive mobs in range
       const targets = game.mobs.filter((m) => m.respawnAt <= now && Math.hypot(m.x - p.x, m.y - p.y) <= 135);
       if (targets.length === 0) {
-        spawnFloat(p.x, p.y - 46, "No mob in range", "#fff2cc");
+        spawnFloat(p.x, p.y - 72, "No mob in range", "#fff2cc", 13);
         return;
       }
 
-      for (const m of targets) {
+      targets.forEach((m, idx) => {
+        const xOff = (idx - (targets.length - 1) / 2) * 22;
         const hitChance = Math.min(0.98, 0.75 + game.stats.accuracy * 0.002);
         if (Math.random() > hitChance) {
-          spawnFloat(m.x + (Math.random() * 16 - 8), m.y - 48, "Miss", "#d8d8d8", 13);
-          continue;
+          spawnFloat(m.x + xOff, m.y - 56, "Miss", "#d8d8d8", 13);
+          return;
         }
         const dmg = 110 + Math.floor(game.stats.strength * 0.45) + Math.floor(Math.random() * 95);
         m.hp -= dmg;
-        spawnFloat(m.x + (Math.random() * 18 - 9), m.y - 44, String(dmg), "#ff4d4d", 16);
+        spawnFloat(m.x + xOff, m.y - 52, String(dmg), "#ff4d4d", 16);
 
         if (m.hp <= 0) {
           m.hp = m.maxHp;
           m.respawnAt = now + 3500;
           game.gold += m.gold;
           grantCombatXp(m.xp);
+          unlockDexIcon(m.dropIcon);
           game.groundDrops.push({
             id: `${m.id}_${now}_${Math.random()}`,
             icon: m.dropIcon,
             x: m.x + (Math.random() * 18 - 9),
             y: m.y + 4
           });
-          spawnFloat(m.x, m.y - 62, `+${m.gold}`, "#ffd966", 15);
-          spawnFloat(p.x, p.y - 72, `+${m.xp.toLocaleString()} XP`, "#ffe07d", 14);
+          spawnFloat(m.x + xOff, m.y - 72, `+${m.gold}`, "#ffd966", 14);
+          spawnFloat(p.x - 26, p.y - 74, `+${m.xp.toLocaleString()} XP`, "#ffe07d", 13);
           pushLog("combat", `Defeated ${m.name} ${m.lv} (+${m.gold}g, +${m.xp.toLocaleString()} XP)`);
           syncPickupButton();
           updateHud();
         }
-      }
+      });
     }
 
     const actionBtn = document.getElementById("action-btn");
@@ -1269,11 +1284,11 @@
         el.onclick = () => {
           if (slot.heal) {
             game.hp = Math.min(game.maxHp, game.hp + slot.heal);
-            spawnFloat(game.player.x, game.player.y - 45, `+${slot.heal} HP`, "#6ee787");
+            spawnFloat(game.player.x + 28, game.player.y - 54, `+${slot.heal} HP`, "#6ee787", 13);
             updateHud();
           } else if (slot.icon === "📜") {
             setGameMode("combat", "⚔️");
-            spawnFloat(game.player.x, game.player.y - 45, "Combat Mode", "#ffd966");
+            spawnFloat(game.player.x, game.player.y - 72, "Combat Mode", "#ffd966", 13);
           }
         };
         hb.appendChild(el);
@@ -1484,7 +1499,7 @@
         modalTitle.textContent = "World Map";
         modalBody.innerHTML = `
           <div class="map-stage" id="map-stage">
-            <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Show markers" : "Hide markers"}</button>
+            <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Hide markers" : "Show markers"}</button>
             <div class="map-controls">
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
@@ -1497,14 +1512,26 @@
         mCtx.save();
         mCtx.translate(game.mapPan.x, game.mapPan.y);
         mCtx.scale(game.mapZoom, game.mapZoom);
-        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 260, 200);
-        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(260, 0, 220, 200);
-        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(480, 0, 200, 200);
+        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 240, 200);
+        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(240, 0, 220, 200);
+        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(460, 0, 220, 200);
         mCtx.fillStyle = "#2b4d6e"; mCtx.fillRect(0, 200, 680, 110);
+        mCtx.font = "bold 12px monospace";
+        mCtx.fillStyle = "#1b2b14";
+        mCtx.fillText("Brightleaf", 45, 55);
+        mCtx.fillStyle = "#4d3812";
+        mCtx.fillText("Shadowdune", 295, 55);
+        mCtx.fillStyle = "#23384d";
+        mCtx.fillText("Wintermist", 505, 55);
+        mCtx.fillStyle = "#b8e3ff";
+        mCtx.fillText("Aros Sea & Dungeons", 245, 232);
         if (game.showMapMarkers) {
-          const pins = [[90, 90, "🏠"], [190, 130, "⚔️"], [350, 95, "⛏️"], [540, 85, "❄️"], [420, 250, "💀"]];
+          const pins = [
+            [85, 95, "🏠"], [165, 130, "⚔️"], [345, 105, "🦂"],
+            [545, 95, "❄️"], [195, 255, "⛵"], [435, 260, "💀"]
+          ];
           mCtx.font = "18px sans-serif";
-          for (const [px, py, ic] of pins) mCtx.fillText(ic, px, py);
+          for (const [mx, my, ic] of pins) mCtx.fillText(ic, mx, my);
         }
         mCtx.restore();
 
@@ -1556,7 +1583,6 @@
         moving = true;
       }
 
-      // Pet trails behind player
       const targetPetX = game.player.x - 32;
       const targetPetY = game.player.y + 14;
       const petDx = targetPetX - game.pet.x;
@@ -1596,7 +1622,7 @@
             if (Math.random() > evadeChance) {
               const taken = Math.max(1, m.atk - Math.floor(game.stats.defence * 0.15));
               game.hp = Math.max(0, game.hp - taken);
-              spawnFloat(game.player.x, game.player.y - 42, `-${taken}`, "#ff9e64", 13);
+              spawnFloat(game.player.x + 24, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
               updateHud();
             }
           }
