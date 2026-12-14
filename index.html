@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
   <title>Curse of Aros — Pixel Idle</title>
   <style>
     * {
@@ -15,15 +15,17 @@
       margin: 0;
       padding: 0;
       width: 100%;
-      height: 100%;
+      height: 100dvh;
       overflow: hidden;
       background: #14191f;
       color: #f6ebd4;
     }
     #game-wrap {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100dvh;
+      overflow: hidden;
     }
     canvas#world {
       display: block;
@@ -36,8 +38,8 @@
 
     .side-badge {
       position: absolute;
-      right: 14px;
-      top: 36%;
+      right: 12px;
+      top: 34%;
       transform: translateY(-50%);
       background: #c78b36;
       border: 3px solid #4a2c12;
@@ -62,27 +64,35 @@
     .hud-bottom {
       position: absolute;
       left: 50%;
-      bottom: 12px;
+      bottom: max(10px, env(safe-area-inset-bottom));
       transform: translateX(-50%);
-      width: min(560px, calc(100vw - 24px));
+      width: min(460px, calc(100vw - 104px));
       z-index: 12;
       pointer-events: none;
+    }
+    @media (max-width: 520px) {
+      .hud-bottom {
+        left: 10px;
+        transform: none;
+        width: calc(100vw - 92px);
+      }
     }
     .status-strip {
       display: flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       background: #5b381b;
       border: 3px solid #2e1a0b;
       border-bottom: none;
       border-radius: 8px 8px 0 0;
-      padding: 5px 8px;
+      padding: 4px 6px;
       pointer-events: auto;
     }
     .hp-box {
       position: relative;
       flex: 1;
-      height: 22px;
+      min-width: 90px;
+      height: 20px;
       background: #3b1917;
       border: 2px solid #241108;
       border-radius: 4px;
@@ -96,47 +106,49 @@
     }
     .hp-text {
       position: relative;
-      top: -22px;
+      top: -20px;
       width: 100%;
       height: 100%;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 12px;
+      font-size: 10px;
       font-weight: 900;
       color: #fff;
       text-shadow: 1px 1px 0 #1f0c09;
+      white-space: nowrap;
     }
     .lv-pill {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       color: #ffdf85;
       text-shadow: 1px 1px 0 #2b1708;
       white-space: nowrap;
     }
     .icon-btn {
-      width: 28px;
-      height: 26px;
+      width: 26px;
+      height: 24px;
       background: #8f5a2b;
       border: 2px solid #351d0b;
       border-radius: 5px;
       color: #fff2ce;
       font-weight: 900;
-      font-size: 13px;
+      font-size: 12px;
       cursor: pointer;
       display: grid;
       place-items: center;
+      padding: 0;
     }
     .icon-btn:active { transform: translateY(1px); }
 
     .hotbar {
       display: grid;
       grid-template-columns: repeat(7, 1fr);
-      gap: 5px;
+      gap: 4px;
       background: #4e2f16;
       border: 3px solid #2e1a0b;
       border-radius: 0 0 8px 8px;
-      padding: 6px;
+      padding: 5px;
       pointer-events: auto;
     }
     .slot {
@@ -149,14 +161,14 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 17px;
       cursor: pointer;
     }
     .slot .qty {
       position: absolute;
       right: 2px;
       bottom: 1px;
-      font-size: 10px;
+      font-size: 9px;
       font-weight: 900;
       color: #fff;
       text-shadow: 1px 1px 0 #261406;
@@ -164,10 +176,10 @@
 
     .action-btn {
       position: absolute;
-      right: 16px;
-      bottom: 20px;
-      width: 68px;
-      height: 68px;
+      right: 12px;
+      bottom: max(12px, env(safe-area-inset-bottom));
+      width: 64px;
+      height: 64px;
       border-radius: 10px;
       background: #b57e42;
       border: 3px solid #361e0b;
@@ -175,7 +187,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 30px;
+      font-size: 28px;
       cursor: pointer;
       z-index: 14;
     }
@@ -194,7 +206,7 @@
     .modal-backdrop.open { display: flex; }
     .modal-window {
       width: min(760px, 96vw);
-      max-height: 88vh;
+      max-height: 84dvh;
       background: #d6a464;
       border: 4px solid #3d220c;
       border-radius: 10px;
@@ -215,7 +227,7 @@
     }
     .modal-title {
       font-weight: 900;
-      font-size: 18px;
+      font-size: 17px;
       color: #fff3d1;
       text-shadow: 2px 2px 0 #3b2009;
     }
@@ -321,7 +333,7 @@
 
     .stat-layout {
       display: grid;
-      grid-template-columns: 110px 1fr;
+      grid-template-columns: 100px 1fr;
       gap: 12px;
     }
     .stat-tabs { display: flex; flex-direction: column; gap: 8px; }
@@ -429,7 +441,7 @@
     .map-stage {
       position: relative;
       width: 100%;
-      height: 340px;
+      height: 310px;
       overflow: hidden;
       border: 3px solid #3d220c;
       border-radius: 6px;
@@ -478,7 +490,7 @@
           <div class="hp-fill" id="hp-fill"></div>
           <div class="hp-text" id="hp-text">Health: 4666 / 4240</div>
         </div>
-        <div class="lv-pill" id="lv-pill">Level 174</div>
+        <div class="lv-pill" id="lv-pill">Lv 174</div>
         <button class="icon-btn" id="open-inv" title="Inventory & Gear">🎒</button>
         <button class="icon-btn" id="open-map" title="World Map">🗺️</button>
         <button class="icon-btn" id="open-stats" title="Stats & Skills">📊</button>
@@ -510,6 +522,7 @@
   </div>
 
   <script>
+    const wrap = document.getElementById("game-wrap");
     const canvas = document.getElementById("world");
     const ctx = canvas.getContext("2d");
 
@@ -520,7 +533,7 @@
       gold: 13925863,
       gems: 100,
       mode: "combat",
-      player: { x: 760, y: 420, speed: 175, walkPhase: 0 },
+      player: { x: 760, y: 420, speed: 175, walkPhase: 0, facing: 1 },
       camera: { x: 760, y: 420, zoom: 1.35 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
@@ -579,21 +592,29 @@
     };
 
     function resize() {
-      canvas.width = window.innerWidth;
-      canvas.height = window.innerHeight;
-      game.joy.baseY = canvas.height - 125;
+      const rect = wrap.getBoundingClientRect();
+      canvas.width = Math.max(1, Math.floor(rect.width));
+      canvas.height = Math.max(1, Math.floor(rect.height));
+      game.joy.baseY = canvas.height - 135;
       game.joy.curY = game.joy.baseY;
     }
     window.addEventListener("resize", resize);
+    if (window.visualViewport) {
+      window.visualViewport.addEventListener("resize", resize);
+    }
     resize();
 
     function spawnFloat(x, y, text, color = "#ffd966") {
       game.floating.push({ x, y, text, color, life: 1.0 });
     }
 
-    function drawPixelRect(x, y, w, h, fill, outline = "#1e1208", lw = 2) {
+    function px(x, y, w, h, fill) {
       ctx.fillStyle = fill;
       ctx.fillRect(Math.round(x), Math.round(y), Math.round(w), Math.round(h));
+    }
+
+    function drawPixelRect(x, y, w, h, fill, outline = "#1e1208", lw = 2) {
+      px(x, y, w, h, fill);
       if (outline) {
         ctx.strokeStyle = outline;
         ctx.lineWidth = lw;
@@ -602,89 +623,171 @@
     }
 
     function drawBarn(x, y) {
-      drawPixelRect(x - 66, y - 84, 132, 84, "#c9382b", "#291409", 3);
-      ctx.fillStyle = "#8e231b";
+      // Ground shadow
+      px(x - 70, y - 4, 140, 10, "rgba(0,0,0,0.28)");
+      // Main barn walls + wood planks
+      drawPixelRect(x - 66, y - 84, 132, 84, "#b83227", "#291409", 3);
+      for (let bx = x - 54; bx <= x + 54; bx += 18) {
+        px(bx, y - 82, 2, 80, "#8f2219");
+      }
+      // White trim X-brace doors
+      drawPixelRect(x - 26, y - 50, 52, 50, "#6e3d1a", "#291409", 2);
+      px(x - 24, y - 50, 50, 4, "#f2e6c9");
+      px(x - 24, y - 27, 50, 3, "#f2e6c9");
+      px(x - 1, y - 50, 3, 50, "#291409");
+      // Gambrel-style roof
+      ctx.fillStyle = "#7d1d16";
       ctx.strokeStyle = "#291409";
       ctx.lineWidth = 3;
       ctx.beginPath();
-      ctx.moveTo(x - 74, y - 84);
-      ctx.lineTo(x, y - 134);
-      ctx.lineTo(x + 74, y - 84);
+      ctx.moveTo(x - 76, y - 84);
+      ctx.lineTo(x - 52, y - 114);
+      ctx.lineTo(x, y - 136);
+      ctx.lineTo(x + 52, y - 114);
+      ctx.lineTo(x + 76, y - 84);
       ctx.closePath();
       ctx.fill();
       ctx.stroke();
-      drawPixelRect(x - 24, y - 48, 48, 48, "#7c4720", "#291409", 2);
-      drawPixelRect(x - 14, y - 106, 28, 22, "#e7d8b1", "#291409", 2);
+      // Roof trim highlight
+      px(x - 50, y - 114, 100, 3, "#d95b4e");
+      // Hayloft window
+      drawPixelRect(x - 14, y - 106, 28, 22, "#3a2312", "#f2e6c9", 2);
+      px(x - 1, y - 105, 2, 20, "#f2e6c9");
+      px(x - 13, y - 96, 26, 2, "#f2e6c9");
     }
 
     function drawTree(x, y, kind) {
-      drawPixelRect(x - 6, y - 18, 12, 18, "#6e421d", "#241307", 2);
+      px(x - 16, y - 3, 32, 7, "rgba(0,0,0,0.28)");
+      // Trunk with bark shading
+      drawPixelRect(x - 6, y - 20, 12, 20, "#6e421d", "#241307", 2);
+      px(x - 4, y - 18, 3, 16, "#8c572b");
+
       if (kind === "pine") {
-        for (let layer = 0; layer < 3; layer++) {
-          const w = 44 - layer * 9;
-          const topY = y - 28 - layer * 16;
-          ctx.fillStyle = layer === 2 ? "#499c54" : "#2f7342";
-          ctx.strokeStyle = "#172b1b";
+        const tiers = [
+          { w: 48, topY: y - 48, botY: y - 18, dark: "#225732", mid: "#2f7342", hi: "#479955" },
+          { w: 38, topY: y - 66, botY: y - 36, dark: "#276339", mid: "#36824b", hi: "#52ad60" },
+          { w: 26, topY: y - 82, botY: y - 54, dark: "#2f7342", mid: "#449956", hi: "#68c774" }
+        ];
+        for (const t of tiers) {
+          ctx.fillStyle = t.mid;
+          ctx.strokeStyle = "#142617";
           ctx.lineWidth = 2;
           ctx.beginPath();
-          ctx.moveTo(x - w / 2, topY);
-          ctx.lineTo(x, topY - 22);
-          ctx.lineTo(x + w / 2, topY);
+          ctx.moveTo(x - t.w / 2, t.botY);
+          ctx.lineTo(x, t.topY);
+          ctx.lineTo(x + t.w / 2, t.botY);
           ctx.closePath();
           ctx.fill();
           ctx.stroke();
+          // Pixel highlight & shadow blocks
+          px(x - 4, t.topY + 6, 4, 8, t.hi);
+          px(x + 2, t.botY - 6, t.w / 2 - 4, 4, t.dark);
         }
       } else {
-        ctx.fillStyle = "#5cb85c";
-        ctx.strokeStyle = "#19331b";
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(x, y - 34, 22, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+        // Layered pixel oak canopy
+        drawPixelRect(x - 22, y - 48, 44, 28, "#38823c", "#162e18", 2);
+        drawPixelRect(x - 16, y - 56, 32, 26, "#4ca34c", "#162e18", 2);
+        px(x - 12, y - 52, 14, 8, "#72cc66");
+        px(x + 4, y - 34, 14, 10, "#29632e");
       }
     }
 
     function drawRock(x, y) {
-      ctx.fillStyle = "#7d8b99";
-      ctx.strokeStyle = "#222930";
-      ctx.lineWidth = 2;
-      ctx.beginPath();
-      ctx.ellipse(x, y - 8, 18, 12, 0, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.stroke();
+      px(x - 18, y - 3, 36, 7, "rgba(0,0,0,0.28)");
+      drawPixelRect(x - 16, y - 16, 32, 16, "#758494", "#1f262e", 2);
+      drawPixelRect(x - 11, y - 22, 22, 10, "#8d9dad", "#1f262e", 2);
+      px(x - 9, y - 20, 10, 4, "#b6c5d4");
+      px(x + 4, y - 10, 10, 8, "#53606e");
     }
 
     function drawMob(m) {
-      const isFiend = m.kind === "fiend";
-      drawPixelRect(m.x - (isFiend ? 16 : 11), m.y - (isFiend ? 26 : 18), isFiend ? 32 : 22, isFiend ? 26 : 18, isFiend ? "#4c6b34" : "#f7f4eb", "#18140e", 2);
-      ctx.font = "bold 12px monospace";
-      ctx.textAlign = "center";
-      ctx.fillStyle = isFiend ? "#9be564" : "#ffe680";
-      ctx.fillText(`${m.name} ${m.lv}`, m.x, m.y - (isFiend ? 34 : 26));
-      const barW = 34;
-      ctx.fillStyle = "#2b1210";
-      ctx.fillRect(m.x - barW / 2, m.y - (isFiend ? 30 : 22), barW, 5);
-      ctx.fillStyle = "#e63946";
-      ctx.fillRect(m.x - barW / 2, m.y - (isFiend ? 30 : 22), barW * Math.max(0, m.hp / m.maxHp), 5);
+      const bob = Math.sin(performance.now() * 0.005 + m.x) * 1.5;
+      if (m.kind === "chicken") {
+        px(m.x - 10, m.y - 2, 20, 5, "rgba(0,0,0,0.28)");
+        // Legs
+        px(m.x - 5, m.y - 6, 2, 6, "#e89b25");
+        px(m.x + 3, m.y - 6, 2, 6, "#e89b25");
+        // Body + tail
+        drawPixelRect(m.x - 10, m.y - 18 + bob, 20, 13, "#f7f4eb", "#1c1610", 2);
+        px(m.x - 13, m.y - 17 + bob, 4, 7, "#ded8c8");
+        // Wing
+        drawPixelRect(m.x - 4, m.y - 15 + bob, 9, 6, "#e3dccb", "#5c5346", 1);
+        // Head, comb, beak, eye
+        drawPixelRect(m.x + 3, m.y - 25 + bob, 10, 10, "#ffffff", "#1c1610", 2);
+        px(m.x + 5, m.y - 29 + bob, 6, 4, "#d93829");
+        px(m.x + 13, m.y - 21 + bob, 4, 3, "#f0a52b");
+        px(m.x + 9, m.y - 22 + bob, 2, 2, "#14100c");
+
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#ffe680";
+        ctx.fillText(`${m.name} ${m.lv}`, m.x, m.y - 38);
+        const barW = 34;
+        px(m.x - barW / 2, m.y - 34, barW, 5, "#2b1210");
+        px(m.x - barW / 2, m.y - 34, barW * Math.max(0, m.hp / m.maxHp), 5, "#e63946");
+      } else {
+        // Forest Fiend pixel sprite
+        px(m.x - 16, m.y - 3, 32, 7, "rgba(0,0,0,0.32)");
+        // Legs
+        drawPixelRect(m.x - 11, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
+        drawPixelRect(m.x + 3, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
+        // Torso + moss chest
+        drawPixelRect(m.x - 15, m.y - 30 + bob, 30, 22, "#4c6b34", "#141a0e", 2);
+        px(m.x - 9, m.y - 26 + bob, 18, 10, "#6c9448");
+        // Arms
+        drawPixelRect(m.x - 21, m.y - 27 + bob, 6, 16, "#3f592b", "#141a0e", 2);
+        drawPixelRect(m.x + 15, m.y - 27 + bob, 6, 16, "#3f592b", "#141a0e", 2);
+        // Horns + glowing eyes
+        px(m.x - 13, m.y - 36 + bob, 4, 6, "#d9c79e");
+        px(m.x + 9, m.y - 36 + bob, 4, 6, "#d9c79e");
+        px(m.x - 8, m.y - 24 + bob, 4, 3, "#ff5959");
+        px(m.x + 4, m.y - 24 + bob, 4, 3, "#ff5959");
+
+        ctx.font = "bold 12px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#9be564";
+        ctx.fillText(`${m.name} ${m.lv}`, m.x, m.y - 47);
+        const barW = 40;
+        px(m.x - barW / 2, m.y - 43, barW, 5, "#2b1210");
+        px(m.x - barW / 2, m.y - 43, barW * Math.max(0, m.hp / m.maxHp), 5, "#e63946");
+      }
     }
 
     function drawPlayer(p) {
       const bob = Math.sin(p.walkPhase) * 2.5;
-      ctx.fillStyle = "rgba(0,0,0,0.35)";
-      ctx.beginPath();
-      ctx.ellipse(p.x, p.y + 2, 13, 6, 0, 0, Math.PI * 2);
-      ctx.fill();
-      drawPixelRect(p.x - 10, p.y - 20 + bob, 20, 14, "#355c7d", "#14100c", 2);
-      drawPixelRect(p.x - 9, p.y - 34 + bob, 18, 15, "#f0c290", "#14100c", 2);
-      drawPixelRect(p.x - 10, p.y - 37 + bob, 20, 7, "#52657a", "#14100c", 2);
+      const stride = Math.sin(p.walkPhase) * 3;
+      px(p.x - 12, p.y - 2, 24, 6, "rgba(0,0,0,0.35)");
+
+      // Boots / legs
+      drawPixelRect(p.x - 8, p.y - 8 + stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
+      drawPixelRect(p.x + 2, p.y - 8 - stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
+
+      // Cape
+      px(p.x - 11, p.y - 23 + bob, 22, 15, "#8f2424");
+
+      // Armored torso
+      drawPixelRect(p.x - 10, p.y - 23 + bob, 20, 16, "#355c7d", "#14100c", 2);
+      px(p.x - 6, p.y - 21 + bob, 12, 6, "#588bae");
+
+      // Shield (left) & Sword (right)
+      drawPixelRect(p.x - 16, p.y - 22 + bob, 7, 12, "#8c9ba8", "#14100c", 2);
+      px(p.x - 14, p.y - 20 + bob, 3, 8, "#d4af37");
+      px(p.x + 12, p.y - 31 + bob, 3, 18, "#dce6f0");
+      px(p.x + 10, p.y - 15 + bob, 7, 3, "#d4af37");
+
+      // Head + Steel Helm + Visor
+      drawPixelRect(p.x - 9, p.y - 37 + bob, 18, 15, "#f0c290", "#14100c", 2);
+      drawPixelRect(p.x - 10, p.y - 40 + bob, 20, 8, "#6c7f94", "#14100c", 2);
+      px(p.x - 7, p.y - 38 + bob, 14, 2, "#a9bed4");
+      px(p.x - 5, p.y - 30 + bob, 2, 3, "#14100c");
+      px(p.x + 3, p.y - 30 + bob, 2, 3, "#14100c");
 
       ctx.font = "bold 12px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = "#7ef06b";
-      ctx.fillText("WavyJaVy", p.x, p.y - 54 + bob);
+      ctx.fillText("WavyJaVy", p.x, p.y - 57 + bob);
       ctx.fillStyle = "#ffffff";
-      ctx.fillText(String(game.level), p.x, p.y - 42 + bob);
+      ctx.fillText(String(game.level), p.x, p.y - 45 + bob);
     }
 
     function drawWorld() {
@@ -696,15 +799,23 @@
       ctx.scale(game.camera.zoom, game.camera.zoom);
       ctx.translate(-game.camera.x, -game.camera.y);
 
+      // Ground island
       ctx.fillStyle = "#b87a46";
       ctx.fillRect(360, 120, 820, 560);
       ctx.strokeStyle = "#8a562b";
       ctx.lineWidth = 4;
       ctx.strokeRect(360, 120, 820, 560);
 
+      // Subtle grass/dirt tufts
+      px(490, 240, 16, 6, "#9e6436");
+      px(680, 360, 20, 6, "#9e6436");
+      px(860, 410, 18, 6, "#9e6436");
+
+      // Wooden dock
       for (let row = 0; row < 5; row++) {
         for (let col = 0; col < 5; col++) {
           drawPixelRect(640 + col * 24, 520 + row * 22, 24, 22, "#9c6332", "#38200c", 2);
+          px(643 + col * 24, 523 + row * 22, 18, 2, "#b87a44");
         }
       }
 
@@ -821,7 +932,7 @@
     function updateHud() {
       document.getElementById("hp-text").textContent = `Health: ${game.hp} / ${game.maxHp}`;
       document.getElementById("hp-fill").style.width = `${Math.min(100, (game.hp / game.maxHp) * 100)}%`;
-      document.getElementById("lv-pill").textContent = `Level ${game.level}`;
+      document.getElementById("lv-pill").textContent = `Lv ${game.level}`;
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
 
@@ -979,7 +1090,7 @@
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
             </div>
-            <canvas id="world-map-canvas" width="680" height="340"></canvas>
+            <canvas id="world-map-canvas" width="680" height="310"></canvas>
           </div>
         `;
         const mCanvas = document.getElementById("world-map-canvas");
@@ -987,12 +1098,12 @@
         mCtx.save();
         mCtx.translate(game.mapPan.x, game.mapPan.y);
         mCtx.scale(game.mapZoom, game.mapZoom);
-        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 260, 220);
-        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(260, 0, 220, 220);
-        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(480, 0, 200, 220);
-        mCtx.fillStyle = "#2b4d6e"; mCtx.fillRect(0, 220, 680, 120);
+        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 260, 200);
+        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(260, 0, 220, 200);
+        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(480, 0, 200, 200);
+        mCtx.fillStyle = "#2b4d6e"; mCtx.fillRect(0, 200, 680, 110);
         if (game.showMapMarkers) {
-          const pins = [[90, 90, "🏠"], [190, 130, "⚔️"], [350, 95, "⛏️"], [540, 85, "❄️"], [420, 270, "💀"]];
+          const pins = [[90, 90, "🏠"], [190, 130, "⚔️"], [350, 95, "⛏️"], [540, 85, "❄️"], [420, 250, "💀"]];
           mCtx.font = "18px sans-serif";
           for (const [px, py, ic] of pins) mCtx.fillText(ic, px, py);
         }
