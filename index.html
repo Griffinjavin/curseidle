@@ -613,20 +613,6 @@
       font-size: 11px;
       white-space: nowrap;
     }
-    .reticle-travel-btn {
-      position: absolute;
-      left: 8px;
-      bottom: 8px;
-      z-index: 4;
-      background: #3d75a8;
-      border: 2px solid #1d3954;
-      color: #fff;
-      font-weight: 900;
-      padding: 5px 9px;
-      border-radius: 6px;
-      cursor: pointer;
-      font-size: 11px;
-    }
     .wp-bar {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -661,7 +647,7 @@
 
     <div class="chat-feed" id="chat-feed">
       <div class="chat-line sys">Stovey: Drag map or use left stick!</div>
-      <div class="chat-line combat">WavyJaVy: Reticle + waypoints ready</div>
+      <div class="chat-line combat">WavyJaVy: Waypoints ready</div>
     </div>
 
     <div class="side-badge" id="event-badge" title="Save Progress">
@@ -711,13 +697,12 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v8";
+    const SAVE_KEY = "curseidle_save_v9";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
     const WORLD_SIZE = 12000;
 
-    // Multi-biome layout inspired by your video: autumn/forest woods, snow pines, sandy meadow, lakes, coast & docks
     const REGIONS = [
       { id: "deepwoods", name: "Autumn Timberwoods", x: 600, y: 600, w: 4600, h: 4600, ground: "#7d8c38", edge: "#4a541e", speckle: "#9c6e2b", levelRange: "Lv 15–55" },
       { id: "wintermist", name: "Snowpine Highlands", x: 5200, y: 600, w: 6200, h: 4600, ground: "#d6e4ee", edge: "#8da9bd", speckle: "#b8cddc", levelRange: "Lv 95–130" },
@@ -795,7 +780,7 @@
       groundDrops: [],
       logs: [
         { cls: "sys", text: "Stovey: Drag map or use left stick!" },
-        { cls: "combat", text: "WavyJaVy: Reticle + waypoints ready" }
+        { cls: "combat", text: "WavyJaVy: Waypoints ready" }
       ],
       activeModal: null,
       statTab: "fortification",
@@ -1760,7 +1745,7 @@
       }
       mCtx.restore();
 
-      // Center target reticle matching video UI
+      // Center target reticle
       const cx = w / 2;
       const cy = h / 2;
       mCtx.save();
@@ -1778,17 +1763,6 @@
       mCtx.lineTo(cx, cy + 16);
       mCtx.stroke();
       mCtx.restore();
-    }
-
-    function getReticleWorldCoords() {
-      const mCanvas = document.getElementById("world-map-canvas");
-      if (!mCanvas) return { x: game.player.x, y: game.player.y };
-      const mx = (mCanvas.width / 2 - game.mapPan.x) / game.mapZoom;
-      const my = (mCanvas.height / 2 - game.mapPan.y) / game.mapZoom;
-      return {
-        x: Math.max(624, Math.min(11376, (mx / mCanvas.width) * WORLD_SIZE)),
-        y: Math.max(624, Math.min(10976, (my / mCanvas.height) * WORLD_SIZE))
-      };
     }
 
     function renderModal() {
@@ -1899,7 +1873,6 @@
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
             </div>
-            <button class="reticle-travel-btn" id="go-reticle">⊕ Travel to Reticle</button>
             <canvas id="world-map-canvas" width="660" height="225"></canvas>
           </div>
           <div class="wp-bar">
@@ -1924,11 +1897,6 @@
         });
         window.addEventListener("pointerup", () => { game.mapDrag.active = false; });
 
-        document.getElementById("go-reticle").onclick = () => {
-          const pt = getReticleWorldCoords();
-          teleportTo(pt.x, pt.y, `(${Math.round(pt.x)}, ${Math.round(pt.y)})`);
-          closeModal();
-        };
         modalBody.querySelectorAll("[data-wp]").forEach((btn) => {
           btn.onclick = () => {
             const wp = WAYPOINTS[Number(btn.dataset.wp)];
