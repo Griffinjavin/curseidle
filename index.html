@@ -254,6 +254,10 @@
       font-size: 17px;
       cursor: pointer;
     }
+    .slot.bind-target {
+      border-color: #6ee787;
+      box-shadow: 0 0 0 2px #6ee787;
+    }
     .slot .qty {
       position: absolute;
       right: 2px;
@@ -824,7 +828,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v13";
+    const SAVE_KEY = "curseidle_save_v14";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -890,15 +894,15 @@
     };
 
     const ITEM_DETAILS = {
-      "🐟": { name: "Raw Fish", heal: 120, desc: "Freshly caught fish. Drink/eat now for +120 HP or save for Cooking." },
-      "🦐": { name: "Raw Shrimp", heal: 90, desc: "Coastal shrimp. Quick +90 HP snack or Cooking ingredient." },
-      "🦀": { name: "Crab Claw", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when eaten." },
-      "🪵": { name: "Timber Log", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Firemaking/Smithing." },
+      "🐟": { name: "Raw Fish", heal: 120, desc: "Freshly caught fish. Restores +120 HP when used." },
+      "🦐": { name: "Raw Shrimp", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
+      "🦀": { name: "Crab Claw", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
+      "🪵": { name: "Timber Log", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
       "🔮": { name: "Rune Essence", heal: 0, desc: "Arcane mineral shard mined from essence nodes." },
       "💠": { name: "Runic Ore", heal: 0, desc: "High-tier ore veined with runic energy." },
       "💎": { name: "Gemstone", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
       "🧪": { name: "Health Flask", heal: 150, desc: "Restores 150 health immediately when consumed." },
-      "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when eaten." },
+      "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
       "🍖": { name: "Hearty Roast", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
       "✨": { name: "Fishing Fragment", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." }
     };
@@ -936,6 +940,7 @@
       inspectedIdx: null,
       inspectedFull: false,
       movingFromIdx: null,
+      bindingHotbarIcon: null,
       statTab: "fortification",
       pendingFortPoints: 3,
       stats: { hpBonus: 120, defence: 52, strength: 165, accuracy: 82, control: 40, spellpower: 124, aim: 1, drawback: 1 },
@@ -965,20 +970,20 @@
         pet: { icon: "🐲", name: "Stovey" }
       },
       hotbar: [
-        { icon: "🍖", qty: null, heal: 350 },
-        { icon: "🥩", qty: null, heal: 500 },
-        { icon: "🐟", qty: null, heal: 420 },
-        { icon: "🧪", qty: null, heal: 650 },
-        { icon: "🍷", qty: 116, heal: 800 },
-        { icon: "🍶", qty: 174, heal: 1200 },
-        { icon: "📜", qty: null, heal: 0 }
+        { icon: "🍖", kind: "consumable", heal: 350 },
+        { icon: "🥩", kind: "consumable", heal: 260 },
+        { icon: "🐟", kind: "consumable", heal: 120 },
+        { icon: "🧪", kind: "consumable", heal: 150 },
+        { icon: "🦐", kind: "consumable", heal: 90 },
+        { icon: "🦀", kind: "consumable", heal: 220 },
+        { icon: "⚔️", kind: "mode", mode: "combat" }
       ],
       inventory: [
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
         { icon: "🪵", count: 84 }, { icon: "🔮", count: 61 }, { icon: "💠", count: 25 },
         { icon: "💎", count: 12 }, { icon: "🧪", count: 10 }, { icon: "🥩", count: 18 },
-        { icon: "🧊", count: 1 }, { icon: "🗡️", count: 1 }, { icon: "🛡️", count: 1 },
-        { icon: "✨", count: 6 }
+        { icon: "🍖", count: 12 }, { icon: "🧊", count: 1 }, { icon: "🗡️", count: 1 },
+        { icon: "🛡️", count: 1 }, { icon: "✨", count: 6 }
       ],
       dexEntries: [
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
@@ -1087,6 +1092,26 @@
       const eff = getEffectiveStats();
       game.maxHp = game.baseMaxHp + eff.hpBonus;
       if (game.hp > game.maxHp) game.hp = game.maxHp;
+    }
+
+    function getBagCount(icon) {
+      if (!icon) return 0;
+      return game.inventory
+        .filter((it) => it && it.icon === icon && it.count > 0)
+        .reduce((sum, it) => sum + it.count, 0);
+    }
+
+    function consumeFromBag(icon, amount = 1) {
+      let left = amount;
+      for (let i = 0; i < game.inventory.length && left > 0; i++) {
+        const it = game.inventory[i];
+        if (!it || it.icon !== icon || it.count <= 0) continue;
+        const take = Math.min(it.count, left);
+        it.count -= take;
+        left -= take;
+      }
+      game.inventory = game.inventory.filter((it) => it && it.count > 0);
+      return left === 0;
     }
 
     function equipInventoryIndex(idx) {
@@ -1249,6 +1274,7 @@
       const existing = game.inventory.find((i) => i.icon === icon);
       if (existing) existing.count += amount;
       else if (game.inventory.length < 24) game.inventory.push({ icon, count: amount });
+      updateHud();
       if (game.activeModal === "inventory") renderModal();
     }
 
@@ -1304,6 +1330,70 @@
         });
       }
     }
+
+    function triggerHotbarSlot(slotIdx) {
+      const slot = game.hotbar[slotIdx];
+      if (!slot || !slot.icon) return;
+
+      if (game.bindingHotbarIcon) {
+        const icon = game.bindingHotbarIcon;
+        game.bindingHotbarIcon = null;
+        const det = ITEM_DETAILS[icon];
+        const spec = GEAR_CATALOG[icon];
+        if (det && det.heal) {
+          game.hotbar[slotIdx] = { icon, kind: "consumable", heal: det.heal };
+        } else if (spec) {
+          game.hotbar[slotIdx] = { icon, kind: "equip" };
+        } else {
+          game.hotbar[slotIdx] = { icon, kind: "item" };
+        }
+        saveGame(false);
+        updateHud();
+        pushLog("sys", `Bound ${icon} to Hotbar ${slotIdx + 1}`);
+        return;
+      }
+
+      if (slot.kind === "mode") {
+        setGameMode(slot.mode || "combat", slot.icon);
+        spawnFloat(game.player.x, game.player.y - 72, "Combat Mode", "#ffd966", 13);
+        return;
+      }
+
+      if (slot.kind === "equip") {
+        const bagIdx = game.inventory.findIndex((it) => it && it.icon === slot.icon && it.count > 0);
+        if (bagIdx >= 0) {
+          equipInventoryIndex(bagIdx);
+        } else {
+          spawnFloat(game.player.x, game.player.y - 72, `No ${slot.icon} in bag`, "#ff9e64", 13);
+        }
+        return;
+      }
+
+      const det = ITEM_DETAILS[slot.icon];
+      const healAmt = slot.heal || (det ? det.heal : 0);
+      if (healAmt > 0) {
+        if (!consumeFromBag(slot.icon, 1)) {
+          spawnFloat(game.player.x, game.player.y - 72, `Out of ${slot.icon}`, "#ff9e64", 13);
+          updateHud();
+          return;
+        }
+        game.hp = Math.min(game.maxHp, game.hp + healAmt);
+        spawnFloat(game.player.x + 28, game.player.y - 54, `+${healAmt} HP`, "#6ee787", 13);
+        saveGame(false);
+        updateHud();
+        if (game.activeModal === "inventory") renderModal();
+      } else {
+        spawnFloat(game.player.x, game.player.y - 72, `${slot.icon} (x${getBagCount(slot.icon)})`, "#fff2cc", 13);
+      }
+    }
+
+    window.addEventListener("keydown", (e) => {
+      if (game.activeModal || game.inspectedIdx !== null) return;
+      const num = Number(e.key);
+      if (num >= 1 && num <= 7) {
+        triggerHotbarSlot(num - 1);
+      }
+    });
 
     function px(x, y, w, h, fill) {
       ctx.fillStyle = fill;
@@ -1794,20 +1884,17 @@
 
       const hb = document.getElementById("hotbar");
       hb.innerHTML = "";
-      game.hotbar.forEach((slot) => {
+      game.hotbar.forEach((slot, idx) => {
         const el = document.createElement("div");
-        el.className = "slot";
-        el.innerHTML = `<span>${slot.icon}</span>${slot.qty ? `<span class="qty">${slot.qty}</span>` : ""}`;
-        el.onclick = () => {
-          if (slot.heal) {
-            game.hp = Math.min(game.maxHp, game.hp + slot.heal);
-            spawnFloat(game.player.x + 28, game.player.y - 54, `+${slot.heal} HP`, "#6ee787", 13);
-            updateHud();
-          } else if (slot.icon === "📜") {
-            setGameMode("combat", "⚔️");
-            spawnFloat(game.player.x, game.player.y - 72, "Combat Mode", "#ffd966", 13);
-          }
-        };
+        el.className = `slot${game.bindingHotbarIcon ? " bind-target" : ""}`;
+        el.title = `Hotbar ${idx + 1}`;
+        let badge = "";
+        if (slot.kind === "consumable" || slot.kind === "equip" || slot.kind === "item") {
+          const bagQty = getBagCount(slot.icon);
+          badge = `<span class="qty">${bagQty}</span>`;
+        }
+        el.innerHTML = `<span>${slot.icon || ""}</span>${badge}`;
+        el.onclick = () => triggerHotbarSlot(idx);
         hb.appendChild(el);
       });
     }
@@ -1849,7 +1936,7 @@
           ? `${spec.lore} (+${spec.str} STR, +${spec.acc} ACC, +${spec.def} DEF, +${spec.hp} HP)`
           : `+${spec.str} STR, +${spec.acc} ACC, +${spec.def} DEF, +${spec.hp} HP`;
       } else if (det) {
-        bodyText = game.inspectedFull ? `${det.desc}` : det.desc;
+        bodyText = det.desc;
       } else {
         bodyText = "Stored item inside your backpack.";
       }
@@ -1878,6 +1965,7 @@
         <div class="inv-card-actions">
           ${primaryBtnHtml}
           <button class="card-btn move" id="card-move-btn">Move</button>
+          <button class="card-btn inspect" id="card-bind-btn">Hotbar</button>
           ${extraInspectBtn}
           <button class="card-btn drop" id="card-drop-btn">Drop</button>
           <button class="card-btn close" id="card-close-btn">Close</button>
@@ -1904,6 +1992,13 @@
         closeItemCard();
         renderModal();
         pushLog("sys", `Tap any slot to move ${item.icon}`);
+      };
+      document.getElementById("card-bind-btn").onclick = () => {
+        game.bindingHotbarIcon = item.icon;
+        closeItemCard();
+        closeModal();
+        updateHud();
+        pushLog("sys", `Tap a hotbar slot (1–7) for ${item.icon}`);
       };
       document.getElementById("card-drop-btn").onclick = () => {
         closeItemCard();
@@ -1979,6 +2074,8 @@
       stopHoldAction();
       closeItemCard();
       game.movingFromIdx = null;
+      game.bindingHotbarIcon = null;
+      updateHud();
       game.activeModal = tab;
       backdrop.classList.add("open");
       renderModal();
@@ -1986,6 +2083,8 @@
     function closeModal() {
       closeItemCard();
       game.movingFromIdx = null;
+      game.bindingHotbarIcon = null;
+      updateHud();
       game.activeModal = null;
       skillsListEl = null;
       skillDetailEl = null;
