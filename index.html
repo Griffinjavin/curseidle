@@ -613,6 +613,20 @@
       font-size: 11px;
       white-space: nowrap;
     }
+    .reticle-info {
+      position: absolute;
+      left: 8px;
+      bottom: 8px;
+      z-index: 4;
+      background: rgba(36, 20, 8, 0.86);
+      border: 2px solid #8a562b;
+      color: #ffe07d;
+      font-weight: 900;
+      padding: 4px 8px;
+      border-radius: 6px;
+      font-size: 10.5px;
+      pointer-events: none;
+    }
     .wp-bar {
       display: grid;
       grid-template-columns: repeat(2, 1fr);
@@ -697,7 +711,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v9";
+    const SAVE_KEY = "curseidle_save_v10";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -871,13 +885,17 @@
     const skillDomMap = new Map();
     let skillsListEl = null;
 
-    function getCurrentRegion() {
+    function getRegionAt(x, y) {
       for (const r of REGIONS) {
-        if (game.player.x >= r.x && game.player.x <= r.x + r.w && game.player.y >= r.y && game.player.y <= r.y + r.h) {
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
           return r;
         }
       }
       return { name: "Aros Sea", levelRange: "Open Water" };
+    }
+
+    function getCurrentRegion() {
+      return getRegionAt(game.player.x, game.player.y);
     }
 
     function clampPlayerToWorld() {
@@ -1273,7 +1291,10 @@
       }
       const bob = Math.sin(now * 0.005 + m.x) * 1.5;
       if (m.kind === "chicken") {
-        px(m.x - 10, m.y - 2, 20, 5, "rgba(0,0,0,0.28)");
+        ctx.fillStyle = "rgba(0,0,0,0.28)";
+        ctx.beginPath();
+        ctx.ellipse(m.x + 3, m.y + 1, 13, 4, 0.15, 0, Math.PI * 2);
+        ctx.fill();
         px(m.x - 5, m.y - 6, 2, 6, "#e89b25");
         px(m.x + 3, m.y - 6, 2, 6, "#e89b25");
         drawPixelRect(m.x - 10, m.y - 18 + bob, 20, 13, "#f7f4eb", "#1c1610", 2);
@@ -1288,13 +1309,19 @@
           wyvern: ["#4c8ab5", "#86c5f0"]
         };
         const [bodyFill, hiFill] = palettes[m.kind] || ["#4b3869", "#7c5da8"];
-        px(m.x - 18, m.y - 3, 36, 7, "rgba(0,0,0,0.34)");
+        ctx.fillStyle = "rgba(0,0,0,0.34)";
+        ctx.beginPath();
+        ctx.ellipse(m.x + 4, m.y + 1, 21, 5, 0.15, 0, Math.PI * 2);
+        ctx.fill();
         drawPixelRect(m.x - 16, m.y - 34 + bob, 32, 26, bodyFill, "#14101c", 2);
         px(m.x - 10, m.y - 29 + bob, 20, 12, hiFill);
         px(m.x - 8, m.y - 26 + bob, 4, 4, "#ff6b6b");
         px(m.x + 4, m.y - 26 + bob, 4, 4, "#ff6b6b");
       } else {
-        px(m.x - 16, m.y - 3, 32, 7, "rgba(0,0,0,0.32)");
+        ctx.fillStyle = "rgba(0,0,0,0.32)";
+        ctx.beginPath();
+        ctx.ellipse(m.x + 4, m.y + 1, 19, 5, 0.15, 0, Math.PI * 2);
+        ctx.fill();
         drawPixelRect(m.x - 11, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
         drawPixelRect(m.x + 3, m.y - 10, 8, 10, "#344a24", "#141a0e", 2);
         drawPixelRect(m.x - 15, m.y - 30 + bob, 30, 22, "#4c6b34", "#141a0e", 2);
@@ -1680,6 +1707,18 @@
       backdrop.classList.remove("open");
     }
 
+    function updateReticleReadout() {
+      const infoEl = document.getElementById("reticle-info");
+      const mCanvas = document.getElementById("world-map-canvas");
+      if (!infoEl || !mCanvas) return;
+      const mx = (mCanvas.width / 2 - game.mapPan.x) / game.mapZoom;
+      const my = (mCanvas.height / 2 - game.mapPan.y) / game.mapZoom;
+      const wx = Math.max(0, Math.min(WORLD_SIZE, Math.round((mx / mCanvas.width) * WORLD_SIZE)));
+      const wy = Math.max(0, Math.min(WORLD_SIZE, Math.round((my / mCanvas.height) * WORLD_SIZE)));
+      const reg = getRegionAt(wx, wy);
+      infoEl.textContent = `⊕ ${reg.name} (${wx}, ${wy})`;
+    }
+
     function drawWorldMapCanvas() {
       const mCanvas = document.getElementById("world-map-canvas");
       if (!mCanvas) return;
@@ -1745,7 +1784,6 @@
       }
       mCtx.restore();
 
-      // Center target reticle
       const cx = w / 2;
       const cy = h / 2;
       mCtx.save();
@@ -1763,6 +1801,8 @@
       mCtx.lineTo(cx, cy + 16);
       mCtx.stroke();
       mCtx.restore();
+
+      updateReticleReadout();
     }
 
     function renderModal() {
@@ -1873,6 +1913,7 @@
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
             </div>
+            <div class="reticle-info" id="reticle-info">⊕ Brightleaf Meadows</div>
             <canvas id="world-map-canvas" width="660" height="225"></canvas>
           </div>
           <div class="wp-bar">
