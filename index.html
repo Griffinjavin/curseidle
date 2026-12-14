@@ -329,6 +329,11 @@
       justify-content: center;
       font-size: 22px;
       position: relative;
+      cursor: pointer;
+    }
+    .inv-cell.equippable:hover {
+      border-color: #ffe07d;
+      box-shadow: inset 0 0 0 1px #ffe07d;
     }
     .inv-cell .cnt {
       position: absolute;
@@ -369,6 +374,7 @@
       justify-content: center;
       font-size: 21px;
       position: relative;
+      cursor: pointer;
     }
     .rs-slot.empty { background: #69431f; opacity: 0.72; }
     .rs-slot .lbl {
@@ -546,7 +552,7 @@
 
     <div class="chat-feed" id="chat-feed">
       <div class="chat-line sys">Stovey: Ready to farm Forest Fiends!</div>
-      <div class="chat-line combat">WavyJaVy: Hold ⚔️ to attack closest mob</div>
+      <div class="chat-line combat">WavyJaVy: Tap gear in bag to equip</div>
     </div>
 
     <div class="side-badge" id="event-badge" title="Save / Daily Rewards">
@@ -596,16 +602,29 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v2";
+    const SAVE_KEY = "curseidle_save_v3";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 135;
     const ATTACK_RADIUS = 115;
+
+    const GEAR_CATALOG = {
+      "⚔️": { slot: "weapon", name: "Aros Blade", str: 24, acc: 12, def: 0, hp: 0 },
+      "🗡️": { slot: "weapon", name: "Crimson Dagger", str: 36, acc: 22, def: 2, hp: 20 },
+      "🪖": { slot: "helm", name: "Steel Helm", str: 4, acc: 4, def: 14, hp: 50 },
+      "🦺": { slot: "chest", name: "Platebody", str: 8, acc: 2, def: 24, hp: 110 },
+      "🛡️": { slot: "shield", name: "Kite Shield", str: 2, acc: 0, def: 20, hp: 80 },
+      "🥾": { slot: "boots", name: "Leather Boots", str: 4, acc: 6, def: 8, hp: 30 },
+      "💍": { slot: "ring", name: "Swift Ring", str: 10, acc: 15, def: 4, hp: 25 },
+      "📿": { slot: "amulet", name: "Sun Charm", str: 12, acc: 10, def: 6, hp: 40 },
+      "🧥": { slot: "cape", name: "Ranger Cape", str: 6, acc: 12, def: 10, hp: 35 }
+    };
 
     const wrap = document.getElementById("game-wrap");
     const canvas = document.getElementById("world");
     const ctx = canvas.getContext("2d");
 
     const game = {
+      baseMaxHp: 4240,
       hp: 4240,
       maxHp: 4240,
       level: 174,
@@ -627,7 +646,7 @@
       groundDrops: [],
       logs: [
         { cls: "sys", text: "Stovey: Ready to farm Forest Fiends!" },
-        { cls: "combat", text: "WavyJaVy: Hold ⚔️ to attack closest mob" }
+        { cls: "combat", text: "WavyJaVy: Tap gear in bag to equip" }
       ],
       activeModal: null,
       statTab: "fortification",
@@ -670,7 +689,7 @@
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
         { icon: "🪵", count: 84 }, { icon: "🪨", count: 61 }, { icon: "✨", count: 25 },
         { icon: "💎", count: 12 }, { icon: "🧪", count: 24 }, { icon: "🥩", count: 18 },
-        { icon: "⚔️", count: 1 }
+        { icon: "🗡️", count: 1 }
       ],
       dexEntries: [
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
@@ -702,6 +721,87 @@
     const skillDomMap = new Map();
     let skillsListEl = null;
 
+    function getGearBonusTotals() {
+      let str = 0;
+      let acc = 0;
+      let def = 0;
+      let hp = 0;
+      for (const equipped of Object.values(game.gear)) {
+        if (!equipped) continue;
+        const spec = GEAR_CATALOG[equipped.icon];
+        if (!spec) continue;
+        str += spec.str || 0;
+        acc += spec.acc || 0;
+        def += spec.def || 0;
+        hp += spec.hp || 0;
+      }
+      return { str, acc, def, hp };
+    }
+
+    function getEffectiveStats() {
+      const g = getGearBonusTotals();
+      return {
+        strength: game.stats.strength + g.str,
+        accuracy: game.stats.accuracy + g.acc,
+        defence: game.stats.defence + g.def,
+        hpBonus: game.stats.hpBonus + g.hp
+      };
+    }
+
+    function syncMaxHp() {
+      const eff = getEffectiveStats();
+      game.maxHp = game.baseMaxHp + eff.hpBonus;
+      if (game.hp > game.maxHp) game.hp = game.maxHp;
+    }
+
+    function equipInventoryIndex(idx) {
+      const item = game.inventory[idx];
+      if (!item) return;
+      const spec = GEAR_CATALOG[item.icon];
+      if (!spec) return;
+
+      const slotKey = spec.slot;
+      const prevEquipped = game.gear[slotKey];
+
+      if (item.count > 1) {
+        item.count -= 1;
+      } else {
+        game.inventory.splice(idx, 1);
+      }
+
+      if (prevEquipped) {
+        const existingBag = game.inventory.find((b) => b.icon === prevEquipped.icon);
+        if (existingBag) {
+          existingBag.count += 1;
+        } else {
+          game.inventory.push({ icon: prevEquipped.icon, count: 1 });
+        }
+      }
+
+      game.gear[slotKey] = { icon: item.icon, name: spec.name };
+      syncMaxHp();
+      pushLog("sys", `Equipped ${spec.name} (+${spec.str} STR, +${spec.def} DEF)`);
+      updateHud();
+      renderModal();
+    }
+
+    function unequipSlot(slotKey) {
+      if (slotKey === "pet") return;
+      const equipped = game.gear[slotKey];
+      if (!equipped) return;
+      const existingBag = game.inventory.find((b) => b.icon === equipped.icon);
+      if (existingBag) {
+        existingBag.count += 1;
+      } else if (game.inventory.length < 24) {
+        game.inventory.push({ icon: equipped.icon, count: 1 });
+      }
+      game.gear[slotKey] = null;
+      syncMaxHp();
+      pushLog("sys", `Unequipped ${equipped.name}`);
+      updateHud();
+      renderModal();
+    }
+
     function unlockDexIcon(icon) {
       const entry = game.dexEntries.find((d) => d.icon === icon);
       if (entry && !entry.unlocked) {
@@ -719,6 +819,7 @@
     function saveGame(showToast = false) {
       try {
         const payload = {
+          baseMaxHp: game.baseMaxHp,
           hp: game.hp,
           maxHp: game.maxHp,
           level: game.level,
@@ -729,6 +830,7 @@
           mode: game.mode,
           pendingFortPoints: game.pendingFortPoints,
           stats: game.stats,
+          gear: game.gear,
           skills: game.skills,
           inventory: game.inventory,
           hotbar: game.hotbar,
@@ -747,6 +849,7 @@
         const raw = localStorage.getItem(SAVE_KEY);
         if (!raw) return;
         const data = JSON.parse(raw);
+        if (typeof data.baseMaxHp === "number") game.baseMaxHp = data.baseMaxHp;
         if (typeof data.hp === "number") game.hp = data.hp;
         if (typeof data.maxHp === "number") game.maxHp = data.maxHp;
         if (typeof data.level === "number") game.level = data.level;
@@ -757,6 +860,7 @@
         if (typeof data.mode === "string") game.mode = data.mode;
         if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
         if (data.stats) game.stats = { ...game.stats, ...data.stats };
+        if (data.gear) game.gear = { ...game.gear, ...data.gear };
         if (Array.isArray(data.skills)) {
           data.skills.forEach((savedSk) => {
             const match = game.skills.find((s) => s.id === savedSk.id);
@@ -777,6 +881,7 @@
     }
 
     loadGame();
+    syncMaxHp();
 
     function resize() {
       const rect = wrap.getBoundingClientRect();
@@ -814,13 +919,15 @@
 
     function grantCombatXp(amount) {
       game.xp += amount;
-      game.pet.pct = (game.pet.pct + 4) % 100;
+      const petXpGain = Math.max(1, Math.floor(amount / 5));
+      game.pet.pct = (game.pet.pct + Math.min(25, Math.max(2, Math.round(petXpGain / 50)))) % 100;
       while (game.xp >= game.nextXp) {
         game.xp -= game.nextXp;
         game.level += 1;
         game.nextXp = Math.round(game.nextXp * 1.15 + 150);
         game.pendingFortPoints += 2;
-        game.maxHp += 25;
+        game.baseMaxHp += 25;
+        syncMaxHp();
         game.hp = game.maxHp;
         spawnFloat(game.player.x, game.player.y - 102, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
       }
@@ -1152,6 +1259,7 @@
 
     function runActionTick(now) {
       const p = game.player;
+      const eff = getEffectiveStats();
 
       if (game.mode === "fishing") {
         addInventoryItem("🐟", 1);
@@ -1185,7 +1293,6 @@
         return;
       }
 
-      // Single-target attack against the closest alive mob within ATTACK_RADIUS
       let target = null;
       let bestDist = ATTACK_RADIUS;
       for (const m of game.mobs) {
@@ -1202,12 +1309,12 @@
         return;
       }
 
-      const hitChance = Math.min(0.98, 0.75 + game.stats.accuracy * 0.002);
+      const hitChance = Math.min(0.99, 0.75 + eff.accuracy * 0.002);
       if (Math.random() > hitChance) {
         spawnFloat(target.x, target.y - 56, "Miss", "#d8d8d8", 13);
         return;
       }
-      const dmg = 110 + Math.floor(game.stats.strength * 0.45) + Math.floor(Math.random() * 95);
+      const dmg = 110 + Math.floor(eff.strength * 0.45) + Math.floor(Math.random() * 95);
       target.hp -= dmg;
       spawnFloat(target.x, target.y - 52, String(dmg), "#ff4d4d", 16);
 
@@ -1396,9 +1503,14 @@
       skillsListEl = null;
       if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
+        const eff = getEffectiveStats();
         const cells = Array.from({ length: 24 }, (_, i) => {
           const item = game.inventory[i];
-          return `<div class="inv-cell">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
+          const spec = item ? GEAR_CATALOG[item.icon] : null;
+          const tip = spec
+            ? `${spec.name} (${spec.slot.toUpperCase()}: +${spec.str} STR, +${spec.def} DEF) — Tap to equip`
+            : item ? item.icon : "";
+          return `<div class="inv-cell ${spec ? "equippable" : ""}" data-inv-idx="${i}" title="${tip}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
         }).join("");
         const slotOrder = [
           ["helm", "Helm"], ["cape", "Cape"], ["amulet", "Neck"],
@@ -1407,7 +1519,7 @@
         ];
         const gearCells = slotOrder.map(([key, lbl]) => {
           const item = game.gear[key];
-          return `<div class="rs-slot ${item ? "" : "empty"}" title="${item ? item.name : lbl}"><span class="lbl">${lbl}</span><span>${item ? item.icon : ""}</span></div>`;
+          return `<div class="rs-slot ${item ? "" : "empty"}" data-gear-slot="${key}" title="${item ? `${item.name} (Tap to unequip)` : lbl}"><span class="lbl">${lbl}</span><span>${item ? item.icon : ""}</span></div>`;
         }).join("");
         modalBody.innerHTML = `
           <div class="inv-layout">
@@ -1416,17 +1528,30 @@
               <div style="font-weight:900; font-size:13px; text-align:center;">Equipment</div>
               <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
-                <div>HP Bonus: +${game.stats.hpBonus}</div>
-                <div>Strength: +${game.stats.strength}</div>
-                <div>Accuracy: +${game.stats.accuracy}</div>
-                <div>Defence: +${game.stats.defence}</div>
+                <div>HP Bonus: +${eff.hpBonus}</div>
+                <div>Strength: +${eff.strength}</div>
+                <div>Accuracy: +${eff.accuracy}</div>
+                <div>Defence: +${eff.defence}</div>
               </div>
             </div>
           </div>
         `;
+        modalBody.querySelectorAll("[data-inv-idx]").forEach((el) => {
+          const idx = Number(el.dataset.invIdx);
+          if (game.inventory[idx] && GEAR_CATALOG[game.inventory[idx].icon]) {
+            el.onclick = () => equipInventoryIndex(idx);
+          }
+        });
+        modalBody.querySelectorAll("[data-gear-slot]").forEach((el) => {
+          const slotKey = el.dataset.gearSlot;
+          if (game.gear[slotKey] && slotKey !== "pet") {
+            el.onclick = () => unequipSlot(slotKey);
+          }
+        });
       } else if (game.activeModal === "stats") {
         modalTitle.textContent = "Stats";
         const isFort = game.statTab === "fortification";
+        const eff = getEffectiveStats();
         modalBody.innerHTML = `
           <div class="stat-layout">
             <div class="stat-tabs">
@@ -1436,31 +1561,31 @@
             </div>
             <div class="stat-card">
               ${isFort ? `
-                <strong>Fortification Stats</strong>
+                <strong>Fortification Stats (Total w/ Gear: ${eff.strength} STR / ${eff.accuracy} ACC / ${eff.defence} DEF)</strong>
                 <p style="font-size:12px; margin:6px 0;">Stat points available: ${game.pendingFortPoints}</p>
                 <div class="alloc-row">
-                  <span>HP Bonus: ${game.stats.hpBonus}</span>
+                  <span>Base HP Bonus: ${game.stats.hpBonus}</span>
                   <div>
                     <button class="mini-btn" id="hp-minus">-</button>
                     <button class="mini-btn" id="hp-plus">+</button>
                   </div>
                 </div>
                 <div class="alloc-row">
-                  <span>Strength: ${game.stats.strength}</span>
+                  <span>Base Strength: ${game.stats.strength}</span>
                   <div>
                     <button class="mini-btn" id="str-minus">-</button>
                     <button class="mini-btn" id="str-plus">+</button>
                   </div>
                 </div>
                 <div class="alloc-row">
-                  <span>Accuracy: ${game.stats.accuracy}</span>
+                  <span>Base Accuracy: ${game.stats.accuracy}</span>
                   <div>
                     <button class="mini-btn" id="acc-minus">-</button>
                     <button class="mini-btn" id="acc-plus">+</button>
                   </div>
                 </div>
                 <div class="alloc-row">
-                  <span>Defence: ${game.stats.defence}</span>
+                  <span>Base Defence: ${game.stats.defence}</span>
                   <div>
                     <button class="mini-btn" id="def-minus">-</button>
                     <button class="mini-btn" id="def-plus">+</button>
@@ -1494,7 +1619,7 @@
           document.getElementById("def-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.defence += 2; game.pendingFortPoints--; renderModal(); } };
           document.getElementById("def-minus").onclick = () => { game.stats.defence = Math.max(0, game.stats.defence - 2); game.pendingFortPoints++; renderModal(); };
           document.getElementById("stat-reset").onclick = () => { game.stats.hpBonus = 0; game.stats.strength = 0; game.stats.accuracy = 0; game.stats.defence = 0; game.pendingFortPoints = 6; renderModal(); };
-          document.getElementById("stat-apply").onclick = () => { game.maxHp = 4240 + game.stats.hpBonus; game.hp = game.maxHp; saveGame(false); updateHud(); renderModal(); };
+          document.getElementById("stat-apply").onclick = () => { syncMaxHp(); game.hp = game.maxHp; saveGame(false); updateHud(); renderModal(); };
         }
       } else if (game.activeModal === "dex") {
         const unlocked = game.dexEntries.filter((d) => d.unlocked).length;
@@ -1583,6 +1708,7 @@
     function tick(now) {
       const dt = Math.min(0.2, (now - lastTs) / 1000);
       lastTs = now;
+      const eff = getEffectiveStats();
 
       let moving = false;
       if (game.joy.dx || game.joy.dy) {
@@ -1627,9 +1753,9 @@
           const d = Math.hypot(m.x - game.player.x, m.y - game.player.y);
           if (d < 85 && game.hp > 0) {
             nearAliveMob = true;
-            const evadeChance = Math.min(0.65, game.stats.defence * 0.004);
+            const evadeChance = Math.min(0.75, eff.defence * 0.004);
             if (Math.random() > evadeChance) {
-              const taken = Math.max(1, m.atk - Math.floor(game.stats.defence * 0.15));
+              const taken = Math.max(1, m.atk - Math.floor(eff.defence * 0.15));
               game.hp = Math.max(0, game.hp - taken);
               spawnFloat(game.player.x + 28, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
               updateHud();
