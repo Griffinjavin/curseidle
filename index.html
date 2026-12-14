@@ -570,7 +570,7 @@
     <canvas id="world"></canvas>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: Ready to farm Forest Fiends & Rune Essence!</div>
+      <div class="chat-line sys">Stovey: Full 5400x5400 map loaded!</div>
       <div class="chat-line combat">WavyJaVy: Tap gear in bag to equip</div>
     </div>
 
@@ -621,10 +621,14 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v4";
+    const SAVE_KEY = "curseidle_save_v5";
     const MAX_SKILL_LEVEL = 120;
-    const GATHER_RADIUS = 145;
-    const ATTACK_RADIUS = 125;
+    const GATHER_RADIUS = 165;
+    const ATTACK_RADIUS = 145;
+    const WORLD_SIZE = 5400;
+    const PLAY_MIN = 360;
+    const PLAY_MAX = 5040;
+    const PLAY_SPAN = PLAY_MAX - PLAY_MIN; // 4680
 
     const GEAR_CATALOG = {
       "⚔️": { slot: "weapon", name: "Aros Blade", str: 24, acc: 12, def: 0, hp: 0 },
@@ -657,14 +661,14 @@
       mobAttackTimer: 0,
       regenTimer: 0,
       autoSaveTimer: 0,
-      player: { x: 820, y: 390, speed: 175, walkPhase: 0 },
-      pet: { name: "Stovey", pct: 46, x: 785, y: 405, walkPhase: 0 },
-      camera: { x: 820, y: 390, zoom: 1.35 },
+      player: { x: 2700, y: 2700, speed: 340, walkPhase: 0 },
+      pet: { name: "Stovey", pct: 46, x: 2660, y: 2716, walkPhase: 0 },
+      camera: { x: 2700, y: 2700, zoom: 1.05 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: Ready to farm Forest Fiends & Rune Essence!" },
+        { cls: "sys", text: "Stovey: Full 5400x5400 map loaded!" },
         { cls: "combat", text: "WavyJaVy: Tap gear in bag to equip" }
       ],
       activeModal: null,
@@ -719,26 +723,43 @@
         { icon: "🔥", unlocked: false }, { icon: "❄️", unlocked: false }, { icon: "👑", unlocked: false }
       ],
       mobs: [
-        { id: "c1", name: "Chicken", lv: 1, x: 540, y: 260, homeX: 540, homeY: 260, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
-        { id: "f1", name: "Forest Fiend", lv: 53, x: 835, y: 382, homeX: 835, homeY: 382, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
-        { id: "f2", name: "Forest Fiend", lv: 53, x: 855, y: 398, homeX: 855, homeY: 398, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, kind: "fiend" },
-        { id: "s1", name: "Shadow Stalker", lv: 88, x: 965, y: 355, homeX: 965, homeY: 355, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
-        { id: "g1", name: "Ancient Golem", lv: 125, x: 930, y: 470, homeX: 930, homeY: 470, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" }
+        { id: "c1", name: "Chicken", lv: 1, x: 2420, y: 2460, homeX: 2420, homeY: 2460, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 2740, y: 2680, homeX: 2740, homeY: 2680, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
+        { id: "f2", name: "Forest Fiend", lv: 53, x: 2790, y: 2720, homeX: 2790, homeY: 2720, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, kind: "fiend" },
+        { id: "s1", name: "Shadow Stalker", lv: 88, x: 3250, y: 2350, homeX: 3250, homeY: 2350, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
+        { id: "s2", name: "Shadow Stalker", lv: 88, x: 3320, y: 2410, homeX: 3320, homeY: 2410, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
+        { id: "g1", name: "Ancient Golem", lv: 125, x: 3680, y: 3180, homeX: 3680, homeY: 3180, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" },
+        { id: "g2", name: "Ancient Golem", lv: 125, x: 1850, y: 3420, homeX: 1850, homeY: 3420, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" }
       ],
       props: [
-        { x: 470, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 430, y: 330, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
-        { x: 510, y: 460, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 990, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
-        { x: 1040, y: 320, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
-        { x: 600, y: 235, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 650, y: 265, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 1030, y: 520, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 }
+        { x: 2260, y: 2320, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 2150, y: 2540, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
+        { x: 2340, y: 2890, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 3120, y: 2180, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
+        { x: 3460, y: 2740, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
+        { x: 1620, y: 1980, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 220, depletedUntil: 0 },
+        { x: 2560, y: 2360, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
+        { x: 2630, y: 2410, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
+        { x: 3820, y: 2560, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 240, depletedUntil: 0 },
+        { x: 3540, y: 3480, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
+        { x: 1740, y: 2980, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 }
       ]
     };
 
+    const GROUND_SPECKLES = Array.from({ length: 180 }, (_, idx) => {
+      const gx = PLAY_MIN + 80 + ((idx * 397) % (PLAY_SPAN - 160));
+      const gy = PLAY_MIN + 80 + ((idx * 613) % (PLAY_SPAN - 160));
+      const colors = ["#9e6334", "#c78952", "#965d30", "#c98b54"];
+      return [gx, gy, colors[idx % colors.length]];
+    });
+
     const skillDomMap = new Map();
     let skillsListEl = null;
+
+    function clampPlayerToWorld() {
+      game.player.x = Math.max(PLAY_MIN + 24, Math.min(PLAY_MAX - 24, game.player.x));
+      game.player.y = Math.max(PLAY_MIN + 24, Math.min(PLAY_MAX - 24, game.player.y));
+    }
 
     function getGearBonusTotals() {
       let str = 0;
@@ -893,10 +914,11 @@
         if (data.player && typeof data.player.x === "number" && typeof data.player.y === "number") {
           game.player.x = data.player.x;
           game.player.y = data.player.y;
-          game.camera.x = data.player.x;
-          game.camera.y = data.player.y;
-          game.pet.x = data.player.x - 32;
-          game.pet.y = data.player.y + 12;
+          clampPlayerToWorld();
+          game.camera.x = game.player.x;
+          game.camera.y = game.player.y;
+          game.pet.x = game.player.x - 36;
+          game.pet.y = game.player.y + 14;
         }
       } catch (_) {}
     }
@@ -1012,15 +1034,21 @@
     }
 
     function drawGroundDetails() {
-      const speckles = [
-        [440, 260, "#9e6334"], [515, 290, "#c78952"], [565, 345, "#965d30"],
-        [620, 275, "#c98b54"], [710, 320, "#9e6334"], [775, 355, "#c78952"],
-        [810, 430, "#965d30"], [895, 340, "#c98b54"], [925, 420, "#9e6334"],
-        [740, 445, "#c78952"], [675, 460, "#965d30"], [535, 495, "#c98b54"]
-      ];
-      for (const [sx, sy, col] of speckles) {
-        px(sx, sy, 4, 3, col);
-        px(sx + 8, sy + 5, 3, 2, col);
+      for (const [sx, sy, col] of GROUND_SPECKLES) {
+        px(sx, sy, 6, 4, col);
+        px(sx + 10, sy + 6, 4, 3, col);
+      }
+      ctx.strokeStyle = "rgba(120, 72, 34, 0.35)";
+      ctx.lineWidth = 4;
+      for (let g = PLAY_MIN + 780; g < PLAY_MAX; g += 780) {
+        ctx.beginPath();
+        ctx.moveTo(g, PLAY_MIN);
+        ctx.lineTo(g, PLAY_MAX);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(PLAY_MIN, g);
+        ctx.lineTo(PLAY_MAX, g);
+        ctx.stroke();
       }
     }
 
@@ -1202,10 +1230,10 @@
       ctx.translate(-game.camera.x, -game.camera.y);
 
       ctx.fillStyle = "#b87a46";
-      ctx.fillRect(360, 120, 820, 560);
+      ctx.fillRect(PLAY_MIN, PLAY_MIN, PLAY_SPAN, PLAY_SPAN);
       ctx.strokeStyle = "#8a562b";
-      ctx.lineWidth = 4;
-      ctx.strokeRect(360, 120, 820, 560);
+      ctx.lineWidth = 8;
+      ctx.strokeRect(PLAY_MIN, PLAY_MIN, PLAY_SPAN, PLAY_SPAN);
 
       drawGroundDetails();
       drawGroundDrops(now);
@@ -1254,7 +1282,7 @@
 
     function getNearbyDrop() {
       let best = null;
-      let bestD = 90;
+      let bestD = 100;
       for (const d of game.groundDrops) {
         const dist = Math.hypot(d.x - game.player.x, d.y - game.player.y);
         if (dist < bestD) {
@@ -1659,7 +1687,7 @@
           </div>
         `;
       } else if (game.activeModal === "map") {
-        modalTitle.textContent = "World Map";
+        modalTitle.textContent = "World Map (5400x5400)";
         modalBody.innerHTML = `
           <div class="map-stage" id="map-stage">
             <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Hide markers" : "Show markers"}</button>
@@ -1689,9 +1717,12 @@
         mCtx.fillStyle = "#b8e3ff";
         mCtx.fillText("Aros Sea & Dungeons", 235, 222);
         if (game.showMapMarkers) {
+          const pxRatioX = (game.player.x / WORLD_SIZE) * 660;
+          const pxRatioY = (game.player.y / WORLD_SIZE) * 290;
           const pins = [
             [85, 95, "🏠"], [165, 130, "⚔️"], [335, 105, "🦂"],
-            [535, 95, "❄️"], [195, 245, "⛵"], [425, 250, "💀"]
+            [535, 95, "❄️"], [195, 245, "⛵"], [425, 250, "💀"],
+            [pxRatioX, pxRatioY, "🟢"]
           ];
           mCtx.font = "18px sans-serif";
           for (const [mx, my, ic] of pins) mCtx.fillText(ic, mx, my);
@@ -1743,11 +1774,12 @@
       if (game.joy.dx || game.joy.dy) {
         game.player.x += game.joy.dx * game.player.speed * dt;
         game.player.y += game.joy.dy * game.player.speed * dt;
+        clampPlayerToWorld();
         game.player.walkPhase += dt * 11;
         moving = true;
       }
 
-      const targetPetX = game.player.x - 32;
+      const targetPetX = game.player.x - 36;
       const targetPetY = game.player.y + 14;
       const petDx = targetPetX - game.pet.x;
       const petDy = targetPetY - game.pet.y;
