@@ -241,7 +241,7 @@
       white-space: nowrap;
     }
     .icon-btn {
-      width: 26px;
+      width: 27px;
       height: 25px;
       background: #8f5a2b;
       border: 2px solid #351d0b;
@@ -810,13 +810,13 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: Auto-save active!</div>
-      <div class="chat-line combat">WavyJaVy: T1–T8 ready</div>
+      <div class="chat-line sys">Stovey: Curse of Aros realms live!</div>
+      <div class="chat-line combat">WavyJaVy: Bosses & T1–T8 ready</div>
     </div>
 
-    <div class="side-badge" id="event-badge" title="Bank & Auto-Save">
+    <div class="side-badge" id="event-badge" title="Aros Bank Vault">
       <span class="lamp">🏦</span>
-      <span class="count" id="badge-count">AUTO</span>
+      <span class="count" id="badge-count">BANK</span>
     </div>
 
     <div class="pickup-btn" id="pickup-btn" title="Pick up ground drop">🧪</div>
@@ -836,7 +836,6 @@
         <button class="icon-btn" id="open-inv" title="Inventory & Gear">🎒</button>
         <button class="icon-btn" id="open-map" title="World Map">🗺️</button>
         <button class="icon-btn" id="open-stats" title="Stats & Skills">📊</button>
-        <button class="icon-btn" id="open-settings" title="Bank & Save">⚙️</button>
       </div>
       <div class="hotbar" id="hotbar"></div>
     </div>
@@ -858,7 +857,7 @@
           <span id="gold-readout">🪙 13,925,863</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <span id="gem-readout">💎 100</span>
-            <button class="buy-btn" id="buy-btn">Buy</button>
+            <button class="buy-btn" id="buy-btn">Shop</button>
           </div>
         </div>
       </div>
@@ -870,7 +869,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v18";
+    const SAVE_KEY = "curseidle_save_v19";
     const MAX_SKILL_LEVEL = 120;
     const MAX_COMBAT_LEVEL = 250;
     const GATHER_RADIUS = 175;
@@ -878,11 +877,11 @@
     const WORLD_SIZE = 12000;
 
     const REGIONS = [
-      { id: "deepwoods", name: "T3 Autumn Timberwoods", x: 600, y: 600, w: 4600, h: 4600, ground: "#7d8c38", edge: "#4a541e", speckle: "#9c6e2b", levelRange: "T3 • Lv 35–65" },
-      { id: "wintermist", name: "T6 Snowpine Highlands", x: 5200, y: 600, w: 6200, h: 4600, ground: "#d6e4ee", edge: "#8da9bd", speckle: "#b8cddc", levelRange: "T6–T7 • Lv 110–170" },
+      { id: "deepwoods", name: "Nature Woods (War Bat & Elder)", x: 600, y: 600, w: 4600, h: 4600, ground: "#7d8c38", edge: "#4a541e", speckle: "#9c6e2b", levelRange: "T3 • Lv 25–70" },
+      { id: "wintermist", name: "Frozen Tunnels (Ancient Bat)", x: 5200, y: 600, w: 6200, h: 4600, ground: "#d6e4ee", edge: "#8da9bd", speckle: "#b8cddc", levelRange: "T6 • Lv 110–140" },
       { id: "brightleaf", name: "Verdant Frontier (T1–T2)", x: 600, y: 5200, w: 4600, h: 4200, ground: "#699c43", edge: "#3f6325", speckle: "#558235", levelRange: "T1–T2 • Lv 1–53" },
-      { id: "shadowdune", name: "T4–T5 Sunlit Steppe", x: 5200, y: 5200, w: 3200, h: 4200, ground: "#d6b063", edge: "#9c7b38", speckle: "#bd964b", levelRange: "T4–T5 • Lv 65–105" },
-      { id: "ashfall", name: "T7–T8 Ashfall Crags", x: 8400, y: 5200, w: 3000, h: 4200, ground: "#5c4d4d", edge: "#332828", speckle: "#785c5c", levelRange: "T7–T8 • Lv 150–250" },
+      { id: "shadowdune", name: "Desert & Mummy Crypts", x: 5200, y: 5200, w: 3200, h: 4200, ground: "#d6b063", edge: "#9c7b38", speckle: "#bd964b", levelRange: "T4–T6 • Lv 65–160" },
+      { id: "ashfall", name: "Varaxis & Nydarax Lair", x: 8400, y: 5200, w: 3000, h: 4200, ground: "#5c4d4d", edge: "#332828", speckle: "#785c5c", levelRange: "T7–T8 • Lv 165–250" },
       { id: "aros_coast", name: "Aros Coast & Docks", x: 600, y: 9400, w: 10800, h: 1600, ground: "#cbb57e", edge: "#8f7d50", speckle: "#b39d67", levelRange: "Fishing & T4–T6" }
     ];
 
@@ -894,17 +893,17 @@
 
     const TOWNS = [
       { x: 2600, y: 6400, w: 280, h: 230, label: "VERDANT CAMP & BANK" },
-      { x: 1850, y: 2150, w: 220, h: 170, label: "T3 TIMBER CAMP" },
-      { x: 8850, y: 2150, w: 230, h: 175, label: "T6 FROST CAMP" },
+      { x: 1850, y: 2150, w: 220, h: 170, label: "NATURE OUTPOST" },
+      { x: 8850, y: 2150, w: 230, h: 175, label: "FROST CAMP" },
       { x: 5200, y: 10120, w: 250, h: 150, label: "HARBOR DOCKS" }
     ];
 
     const WAYPOINTS = [
       { name: "🏠 Verdant Spawn", x: 2600, y: 6400 },
-      { name: "🍂 T3 Timberwoods", x: 2000, y: 2300 },
-      { name: "❄️ T6 Snowpine Peaks", x: 8900, y: 2300 },
-      { name: "🏜️ T4–T5 Steppe", x: 6700, y: 7100 },
-      { name: "🌋 T7–T8 Ashfall", x: 9800, y: 7200 },
+      { name: "🌿 Nature Elder Grove", x: 2000, y: 2300 },
+      { name: "❄️ Ancient War Bat", x: 8900, y: 2300 },
+      { name: "🏜️ Mummy & Desert", x: 6700, y: 7100 },
+      { name: "🕷️ Umbra & Nydarax", x: 9800, y: 7200 },
       { name: "⛵ Aros Docks", x: 5200, y: 10150 }
     ];
 
@@ -918,22 +917,23 @@
     const SHOP_ITEMS = [
       { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
       { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
-      { id: "glacial_blade", name: "Glacial Blade (T6)", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "+46 STR, +30 ACC frost blade" },
-      { id: "crimson_blade", name: "Crimson Dagger (T4)", icon: "🗡️", qty: 1, costGold: 0, costGems: 15, desc: "+38 STR, +24 ACC weapon" },
-      { id: "sun_charm", name: "Sun Charm (T3)", icon: "📿", qty: 1, costGold: 0, costGems: 10, desc: "+12 STR, +40 HP neck" }
+      { id: "nature_staff", name: "Nature Staff", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Nature Elder staff (+36 STR, +28 ACC)" },
+      { id: "glacial_blade", name: "Glacial Blade", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Frozen blade (+46 STR, +30 ACC)" },
+      { id: "focus_amulet", name: "Amulet of Focus", icon: "📿", qty: 1, costGold: 0, costGems: 12, desc: "Rock Demon charm (+14 STR, +55 HP)" }
     ];
 
     const GEAR_CATALOG = {
-      "⚔️": { slot: "weapon", name: "T1–T2 Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
-      "🗡️": { slot: "weapon", name: "T4 Crimson Dagger", reqLv: 35, str: 38, acc: 24, def: 4, hp: 25, lore: "Fast crimson-edged blade for mid-tier packs." },
-      "🧊": { slot: "weapon", name: "T6 Glacial Blade", reqLv: 75, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in Snowpine frost with heavy piercing bite." },
-      "🪖": { slot: "helm", name: "T2 Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
-      "🦺": { slot: "chest", name: "T3 Platebody", reqLv: 20, str: 8, acc: 2, def: 24, hp: 110, lore: "Heavy chestplate built for prolonged mob packs." },
-      "🛡️": { slot: "shield", name: "T2 Kite Shield", reqLv: 15, str: 2, acc: 0, def: 20, hp: 80, lore: "Broad off-hand shield for steady fortification." },
-      "🥾": { slot: "boots", name: "T1 Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
-      "💍": { slot: "ring", name: "T4 Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
-      "📿": { slot: "amulet", name: "T3 Sun Charm", reqLv: 20, str: 12, acc: 10, def: 6, hp: 40, lore: "Warm solar pendant granting extra vitality and force." },
-      "🧥": { slot: "cape", name: "T2 Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." }
+      "⚔️": { slot: "weapon", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
+      "🪄": { slot: "weapon", name: "Nature Staff", reqLv: 35, str: 36, acc: 28, def: 6, hp: 35, lore: "Channeling staff rooted in the Nature Elder's grove." },
+      "🗡️": { slot: "weapon", name: "Umbra Fang", reqLv: 75, str: 48, acc: 32, def: 10, hp: 60, lore: "Jagged draconic fang forged from Umbra's lair." },
+      "🧊": { slot: "weapon", name: "Glacial Blade", reqLv: 65, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in the Frozen Tunnels with heavy piercing bite." },
+      "🪖": { slot: "helm", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
+      "🦺": { slot: "chest", name: "Mummy Wraps", reqLv: 25, str: 10, acc: 8, def: 22, hp: 115, lore: "Ancient cursed linen bound with pharaoh wardings." },
+      "🛡️": { slot: "shield", name: "Deadrock Shield", reqLv: 45, str: 8, acc: 4, def: 28, hp: 120, lore: "HeWN from deep mine stone; prized against Rock Demon hits." },
+      "🥾": { slot: "boots", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
+      "💍": { slot: "ring", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
+      "📿": { slot: "amulet", name: "Amulet of Focus", reqLv: 30, str: 14, acc: 14, def: 8, hp: 55, lore: "Focused charm granting steady stamina and strike power." },
+      "🧥": { slot: "cape", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." }
     };
 
     const ITEM_DETAILS = {
@@ -941,13 +941,15 @@
       "🦐": { name: "Raw Shrimp", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
       "🦀": { name: "Crab Claw", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
       "🪵": { name: "Timber Log", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
-      "🔮": { name: "Rune Essence", heal: 0, desc: "Arcane mineral shard mined from essence nodes." },
+      "🔮": { name: "Rune Essence", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
       "💠": { name: "Runic Ore", heal: 0, desc: "High-tier ore veined with runic energy." },
       "💎": { name: "Gemstone", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
       "🧪": { name: "Health Flask", heal: 150, desc: "Restores 150 health immediately when consumed." },
       "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
       "🍖": { name: "Hearty Roast", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
-      "✨": { name: "Fishing Fragment", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." }
+      "✨": { name: "Fishing Fragment", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
+      "🕸️": { name: "Nydarax Relic", heal: 0, desc: "Cursed spider relic dropped from the Crypts of Nydarax." },
+      "🦇": { name: "Bat Wing", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
     };
 
     const wrap = document.getElementById("game-wrap");
@@ -969,7 +971,6 @@
       mobAttackTimer: 0,
       regenTimer: 0,
       autoSaveTimer: 0,
-      lastSaveLabel: "Auto-saved",
       player: { x: 2600, y: 6400, speed: 380, walkPhase: 0, flashUntil: 0 },
       pet: { name: "Stovey", pct: 46, x: 2562, y: 6416, walkPhase: 0 },
       camera: { x: 2600, y: 6400, zoom: 1.05 },
@@ -977,8 +978,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: Auto-save active!" },
-        { cls: "combat", text: "WavyJaVy: T1–T8 ready" }
+        { cls: "sys", text: "Stovey: Curse of Aros realms live!" },
+        { cls: "combat", text: "WavyJaVy: Bosses & T1–T8 ready" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -997,21 +998,21 @@
         { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "T1–T8 Logs (Pine/Oak/Elder)" },
         { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence & T1–T8 Ore" },
         { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish, 🦐 Shrimp & ✨ Fragment" },
-        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "Rings, Charms & T1–T8 Gear" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "Rings, Charms & Boss Parts" },
         { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "🍖 Meats & 🐟 Healing Food" },
-        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "⚔️ Blades, Helms & T1–T8 Plate" },
+        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "⚔️ Blades, Shields & T1–T8 Plate" },
         { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368", resource: "🧪 Potions & Essence Transmute" },
-        { id: "sailing", name: "Sailing", icon: "⛵", level: 1, xp: 0, nextXp: 1000, color: "#5c768d", resource: "Aros Coast & Sea Routes" }
+        { id: "spellbinding", name: "Spellbinding", icon: "✨", level: 44, xp: 320, nextXp: 1000, color: "#8a5cf6", resource: "🪄 Staves, Tomes & Wardings" }
       ],
       gear: {
-        helm: { icon: "🪖", name: "T2 Steel Helm" },
-        cape: { icon: "🧥", name: "T2 Ranger Cape" },
-        amulet: { icon: "📿", name: "T3 Sun Charm" },
-        weapon: { icon: "⚔️", name: "T1–T2 Aros Blade" },
-        chest: { icon: "🦺", name: "T3 Platebody" },
-        shield: { icon: "🛡️", name: "T2 Kite Shield" },
-        ring: { icon: "💍", name: "T4 Swift Ring" },
-        boots: { icon: "🥾", name: "T1 Leather Boots" },
+        helm: { icon: "🪖", name: "Steel Helm" },
+        cape: { icon: "🧥", name: "Ranger Cape" },
+        amulet: { icon: "📿", name: "Amulet of Focus" },
+        weapon: { icon: "⚔️", name: "Aros Blade" },
+        chest: { icon: "🦺", name: "Mummy Wraps" },
+        shield: { icon: "🛡️", name: "Deadrock Shield" },
+        ring: { icon: "💍", name: "Swift Ring" },
+        boots: { icon: "🥾", name: "Leather Boots" },
         pet: { icon: "🐲", name: "Stovey" }
       },
       hotbar: [
@@ -1027,38 +1028,37 @@
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
         { icon: "🪵", count: 84 }, { icon: "🔮", count: 61 }, { icon: "💠", count: 25 },
         { icon: "💎", count: 12 }, { icon: "🧪", count: 10 }, { icon: "🥩", count: 18 },
-        { icon: "🍖", count: 12 }, { icon: "🧊", count: 1 }, { icon: "🗡️", count: 1 },
-        { icon: "🛡️", count: 1 }, { icon: "✨", count: 6 }
+        { icon: "🍖", count: 12 }, { icon: "🪄", count: 1 }, { icon: "🕸️", count: 3 },
+        { icon: "🦇", count: 5 }, { icon: "✨", count: 6 }
       ],
       bank: [
         { icon: "🔮", count: 120 },
         { icon: "🪵", count: 150 },
         { icon: "💠", count: 45 },
-        { icon: "💎", count: 20 }
+        { icon: "🕸️", count: 4 }
       ],
       dexEntries: [
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
         { icon: "🐉", unlocked: true }, { icon: "🦀", unlocked: true }, { icon: "🐟", unlocked: true },
         { icon: "🔮", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "💠", unlocked: true },
         { icon: "🐺", unlocked: true }, { icon: "🗿", unlocked: true }, { icon: "🦂", unlocked: true },
-        { icon: "❄️", unlocked: true }, { icon: "🔥", unlocked: true }, { icon: "🕷️", unlocked: false },
-        { icon: "👻", unlocked: false }, { icon: "🦴", unlocked: false }, { icon: "👑", unlocked: false }
+        { icon: "🦇", unlocked: true }, { icon: "🏺", unlocked: true }, { icon: "🕸️", unlocked: true },
+        { icon: "🌳", unlocked: true }, { icon: "🔥", unlocked: false }, { icon: "👑", unlocked: false }
       ],
       mobs: [
-        { id: "c1", name: "T1 Chicken", lv: 1, x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken" },
-        { id: "c2", name: "T1 Chicken", lv: 1, x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken" },
-        { id: "f1", name: "T2 Forest Fiend", lv: 53, x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, flashUntil: 0, kind: "fiend" },
-        { id: "f2", name: "T2 Forest Fiend", lv: 53, x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, flashUntil: 0, kind: "fiend" },
-        { id: "f3", name: "T2 Forest Fiend", lv: 53, x: 3180, y: 6290, homeX: 3180, homeY: 6290, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🪵", respawnAt: 0, flashUntil: 0, kind: "fiend" },
-        { id: "w1", name: "T3 Timber Wolf", lv: 35, x: 2220, y: 2120, homeX: 2220, homeY: 2120, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, flashUntil: 0, kind: "wolf" },
-        { id: "w2", name: "T3 Timber Wolf", lv: 35, x: 2360, y: 2260, homeX: 2360, homeY: 2260, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, flashUntil: 0, kind: "wolf" },
-        { id: "sc1", name: "T4 Sand Scorpion", lv: 72, x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 980, maxHp: 980, atk: 34, gold: 115, xp: 1850, dropIcon: "🧪", respawnAt: 0, flashUntil: 0, kind: "scorpion" },
-        { id: "sc2", name: "T5 Shadow Stalker", lv: 88, x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "stalker" },
-        { id: "fw1", name: "T6 Frost Wyvern", lv: 110, x: 8720, y: 2140, homeX: 8720, homeY: 2140, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "wyvern" },
-        { id: "fw2", name: "T6 Frost Wyvern", lv: 110, x: 9040, y: 2360, homeX: 9040, homeY: 2360, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💎", respawnAt: 0, flashUntil: 0, kind: "wyvern" },
-        { id: "g1", name: "T7 Ancient Golem", lv: 165, x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, flashUntil: 0, kind: "golem" },
-        { id: "dl1", name: "T8 Demon Lord", lv: 250, x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 3800, maxHp: 3800, atk: 92, gold: 540, xp: 8800, dropIcon: "🗡️", respawnAt: 0, flashUntil: 0, kind: "demon" },
-        { id: "cr1", name: "T5 King Crab", lv: 95, x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, flashUntil: 0, kind: "crab" }
+        { id: "c1", name: "Chicken", lv: 1, x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken" },
+        { id: "sl1", name: "Slime", lv: 4, x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 70, maxHp: 70, atk: 6, gold: 50, xp: 160, dropIcon: "🔮", respawnAt: 0, flashUntil: 0, kind: "chicken" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, flashUntil: 0, kind: "fiend" },
+        { id: "wb1", name: "War Bat (Boss)", lv: 25, x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 820, maxHp: 820, atk: 22, gold: 140, xp: 1450, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern" },
+        { id: "ne1", name: "Nature Elder (Boss)", lv: 70, x: 2180, y: 2140, homeX: 2180, homeY: 2140, hp: 1650, maxHp: 1650, atk: 38, gold: 260, xp: 2900, dropIcon: "🪄", respawnAt: 0, flashUntil: 0, kind: "golem" },
+        { id: "w2", name: "Timber Wolf", lv: 35, x: 2360, y: 2260, homeX: 2360, homeY: 2260, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, flashUntil: 0, kind: "wolf" },
+        { id: "rd1", name: "Rock Demon (Boss)", lv: 110, x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 2200, maxHp: 2200, atk: 52, gold: 340, xp: 4300, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "golem" },
+        { id: "mb1", name: "Mummy Boss", lv: 145, x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 2950, maxHp: 2950, atk: 66, gold: 460, xp: 6100, dropIcon: "💎", respawnAt: 0, flashUntil: 0, kind: "stalker" },
+        { id: "awb1", name: "Ancient War Bat (Boss)", lv: 120, x: 8720, y: 2140, homeX: 8720, homeY: 2140, hp: 2450, maxHp: 2450, atk: 58, gold: 390, xp: 4950, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern" },
+        { id: "fw2", name: "Frost Wyvern", lv: 110, x: 9040, y: 2360, homeX: 9040, homeY: 2360, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "wyvern" },
+        { id: "ub1", name: "Umbra (Boss)", lv: 195, x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 3600, maxHp: 3600, atk: 78, gold: 620, xp: 7600, dropIcon: "🗡️", respawnAt: 0, flashUntil: 0, kind: "demon" },
+        { id: "ny1", name: "Nydarax (Boss)", lv: 250, x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 4800, maxHp: 4800, atk: 95, gold: 900, xp: 10500, dropIcon: "🕸️", respawnAt: 0, flashUntil: 0, kind: "demon" },
+        { id: "cr1", name: "King Crab", lv: 95, x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, flashUntil: 0, kind: "crab" }
       ],
       props: [
         { x: 2120, y: 6080, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
@@ -1341,13 +1341,9 @@
           player: { x: game.player.x, y: game.player.y }
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
-        const nowTime = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
-        game.lastSaveLabel = `Saved ${nowTime}`;
-        const badgeEl = document.getElementById("badge-count");
-        if (badgeEl) badgeEl.textContent = "AUTO";
         if (showToast) {
-          spawnFloat(game.player.x, game.player.y - 96, `Auto-Saved (${nowTime})`, "#7ef06b", 13);
-          pushLog("sys", `Player saved automatically (${nowTime}).`);
+          spawnFloat(game.player.x, game.player.y - 96, "Progress Saved", "#7ef06b", 13);
+          pushLog("sys", "Progress saved automatically.");
         }
       } catch (_) {}
     }
@@ -1718,7 +1714,7 @@
         px(m.x - 5, m.y - 6, 2, 6, "#e89b25");
         px(m.x + 3, m.y - 6, 2, 6, "#e89b25");
         drawPixelRect(m.x - 10, m.y - 18 + bob, 20, 13, hitFlash ? "#ffffff" : "#f7f4eb", "#1c1610", 2);
-        px(m.x + 3, m.y - 25 + bob, 10, 10, hitFlash ? "#ffffff" : "#ffffff", "#1c1610", 2);
+        px(m.x + 3, m.y - 25 + bob, 10, 10, "#ffffff", "#1c1610", 2);
         px(m.x + 5, m.y - 29 + bob, 6, 4, "#d93829");
         px(m.x + 13, m.y - 21 + bob, 4, 3, "#f0a52b");
       } else if (m.kind === "stalker" || m.kind === "golem" || m.kind === "demon" || m.kind === "wyvern") {
@@ -2428,15 +2424,15 @@
 
       mCtx.font = "bold 10px monospace";
       mCtx.fillStyle = "#fff8d6";
-      mCtx.fillText("T3 Timberwoods", 55, 42);
+      mCtx.fillText("Nature Woods", 55, 42);
       mCtx.fillStyle = "#162636";
-      mCtx.fillText("T6 Snowpine", 390, 42);
+      mCtx.fillText("Frozen Tunnels", 390, 42);
       mCtx.fillStyle = "#ffffff";
       mCtx.fillText("Verdant Frontier", 55, 128);
       mCtx.fillStyle = "#3b280b";
-      mCtx.fillText("T4–T5 Steppe", 315, 128);
+      mCtx.fillText("Mummy Crypts", 315, 128);
       mCtx.fillStyle = "#ffd1d1";
-      mCtx.fillText("T7–T8 Ashfall", 495, 128);
+      mCtx.fillText("Nydarax Lair", 495, 128);
       mCtx.fillStyle = "#2b210e";
       mCtx.fillText("Aros Coast & Docks", 250, 198);
 
@@ -2482,7 +2478,7 @@
       skillsListEl = null;
       skillDetailEl = null;
       if (game.activeModal === "bank") {
-        modalTitle.textContent = "Bank Storage (Auto-Saved)";
+        modalTitle.textContent = "Aros Bank Vault";
         const bagList = game.inventory.length
           ? game.inventory.map((it, i) => `<button class="shop-action" data-deposit="${i}">${it.icon} x${it.count} → Bank</button>`).join("")
           : `<div class="shop-sub">Bag is empty.</div>`;
@@ -2720,23 +2716,6 @@
         document.getElementById("map-zoom-in").onclick = () => { game.mapZoom = Math.min(2.5, game.mapZoom + 0.25); drawWorldMapCanvas(); };
         document.getElementById("map-zoom-out").onclick = () => { game.mapZoom = Math.max(0.75, game.mapZoom - 0.25); drawWorldMapCanvas(); };
         document.getElementById("toggle-markers").onclick = () => { game.showMapMarkers = !game.showMapMarkers; renderModal(); };
-      } else if (game.activeModal === "settings") {
-        modalTitle.textContent = "Auto-Save & Options";
-        modalBody.innerHTML = `
-          <div class="stat-card">
-            <strong>Automatic Player Save</strong>
-            <p style="font-size:12px; margin:8px 0;">Your position, level, stats, skills, gear, bank, and hotbar save automatically every 5 seconds and whenever you leave or switch tabs. (${game.lastSaveLabel})</p>
-            <div class="action-row">
-              <button class="btn-apply" id="manual-save-btn">Save Now</button>
-              <button class="btn-reset" id="clear-save-btn">Reset Save</button>
-            </div>
-          </div>
-        `;
-        document.getElementById("manual-save-btn").onclick = () => saveGame(true);
-        document.getElementById("clear-save-btn").onclick = () => {
-          localStorage.removeItem(SAVE_KEY);
-          pushLog("sys", "Save cleared. Reload to start fresh.");
-        };
       }
       modalBody.scrollTop = prevScroll;
     }
@@ -2745,7 +2724,6 @@
     document.getElementById("open-inv").onclick = () => openModal("inventory");
     document.getElementById("open-map").onclick = () => openModal("map");
     document.getElementById("open-stats").onclick = () => openModal("stats");
-    document.getElementById("open-settings").onclick = () => openModal("settings");
     document.getElementById("switch-stats").onclick = () => openModal("stats");
     document.getElementById("switch-skills").onclick = () => openModal("skills");
     document.getElementById("switch-bank").onclick = () => openModal("bank");
