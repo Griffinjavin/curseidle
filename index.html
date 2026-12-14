@@ -239,6 +239,7 @@
       border-radius: 0 0 8px 8px;
       padding: 4px;
       pointer-events: auto;
+      touch-action: none;
     }
     .slot {
       aspect-ratio: 1 / 1;
@@ -253,10 +254,19 @@
       justify-content: center;
       font-size: 17px;
       cursor: pointer;
+      touch-action: none;
     }
     .slot.bind-target {
       border-color: #6ee787;
       box-shadow: 0 0 0 2px #6ee787;
+    }
+    .slot.drag-src {
+      opacity: 0.55;
+      border-color: #ffe07d;
+    }
+    .slot.drag-over {
+      border-color: #7be0ff;
+      box-shadow: 0 0 0 2px #7be0ff;
     }
     .slot .qty {
       position: absolute;
@@ -828,7 +838,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v14";
+    const SAVE_KEY = "curseidle_save_v15";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -941,6 +951,7 @@
       inspectedFull: false,
       movingFromIdx: null,
       bindingHotbarIcon: null,
+      hotbarDrag: { active: false, fromIdx: null, overIdx: null, moved: false, startX: 0, startY: 0, longPressTimer: null },
       statTab: "fortification",
       pendingFortPoints: 3,
       stats: { hpBonus: 120, defence: 52, strength: 165, accuracy: 82, control: 40, spellpower: 124, aim: 1, drawback: 1 },
@@ -1112,6 +1123,33 @@
       }
       game.inventory = game.inventory.filter((it) => it && it.count > 0);
       return left === 0;
+    }
+
+    function clearHotbarSlot(slotIdx, logMsg = true) {
+      if (slotIdx < 0 || slotIdx >= game.hotbar.length) return;
+      const prev = game.hotbar[slotIdx];
+      if (!prev || !prev.icon) return;
+      game.hotbar[slotIdx] = { icon: null, kind: "empty" };
+      saveGame(false);
+      updateHud();
+      if (logMsg) pushLog("sys", `Cleared Hotbar ${slotIdx + 1}`);
+    }
+
+    function swapHotbarSlots(fromIdx, toIdx) {
+      if (fromIdx === toIdx || fromIdx < 0 || toIdx < 0 || fromIdx >= game.hotbar.length || toIdx >= game.hotbar.length) return;
+      const temp = game.hotbar[fromIdx];
+      game.hotbar[fromIdx] = game.hotbar[toIdx];
+      game.hotbar[toIdx] = temp;
+      saveGame(false);
+      updateHud();
+      pushLog("sys", `Swapped Hotbar ${fromIdx + 1} and ${toIdx + 1}`);
+    }
+
+    function cancelBindMode(silent = true) {
+      if (!game.bindingHotbarIcon) return;
+      game.bindingHotbarIcon = null;
+      updateHud();
+      if (!silent) pushLog("sys", "Hotbar bind canceled.");
     }
 
     function equipInventoryIndex(idx) {
@@ -1333,7 +1371,7 @@
 
     function triggerHotbarSlot(slotIdx) {
       const slot = game.hotbar[slotIdx];
-      if (!slot || !slot.icon) return;
+      if (!slot) return;
 
       if (game.bindingHotbarIcon) {
         const icon = game.bindingHotbarIcon;
@@ -1352,6 +1390,8 @@
         pushLog("sys", `Bound ${icon} to Hotbar ${slotIdx + 1}`);
         return;
       }
+
+      if (!slot.icon || slot.kind === "empty") return;
 
       if (slot.kind === "mode") {
         setGameMode(slot.mode || "combat", slot.icon);
@@ -1388,6 +1428,10 @@
     }
 
     window.addEventListener("keydown", (e) => {
+      if (e.key === "Escape" && game.bindingHotbarIcon) {
+        cancelBindMode(false);
+        return;
+      }
       if (game.activeModal || game.inspectedIdx !== null) return;
       const num = Number(e.key);
       if (num >= 1 && num <= 7) {
@@ -1727,6 +1771,7 @@
     }
 
     document.getElementById("pickup-btn").onclick = () => {
+      cancelBindMode(true);
       const near = getNearbyDrop();
       if (!near) return;
       addInventoryItem(near.icon, 1);
@@ -1825,6 +1870,7 @@
 
     const actionBtn = document.getElementById("action-btn");
     function startHoldAction() {
+      cancelBindMode(true);
       game.holdingAction = true;
       actionBtn.classList.add("holding");
       if (game.actionCooldown <= 0) {
@@ -1841,6 +1887,7 @@
     window.addEventListener("pointercancel", stopHoldAction);
 
     canvas.addEventListener("pointerdown", (e) => {
+      cancelBindMode(true);
       if (e.clientX < canvas.width * 0.55) {
         game.joy.active = true;
         game.joy.baseX = e.clientX;
@@ -1874,6 +1921,24 @@
       document.getElementById("zone-coords").textContent = `${Math.round(game.player.x)}, ${Math.round(game.player.y)}`;
     }
 
+    function getHotbarSlotAtPoint(clientX, clientY) {
+      const hb = document.getElementById("hotbar");
+      const slotEls = hb.querySelectorAll(".slot");
+      for (let i = 0; i < slotEls.length; i++) {
+        const rect = slotEls[i].getBoundingClientRect();
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
+          return i;
+        }
+      }
+      return -1;
+    }
+
+    function clearHotbarDragClasses() {
+      document.querySelectorAll("#hotbar .slot").forEach((el) => {
+        el.classList.remove("drag-src", "drag-over");
+      });
+    }
+
     function updateHud() {
       document.getElementById("hp-text").textContent = `Health: ${game.hp} / ${game.maxHp}`;
       document.getElementById("hp-fill").style.width = `${Math.min(100, (game.hp / game.maxHp) * 100)}%`;
@@ -1887,17 +1952,93 @@
       game.hotbar.forEach((slot, idx) => {
         const el = document.createElement("div");
         el.className = `slot${game.bindingHotbarIcon ? " bind-target" : ""}`;
-        el.title = `Hotbar ${idx + 1}`;
+        el.title = slot && slot.icon ? `Hotbar ${idx + 1}: Drag to move/clear or hold to clear` : `Hotbar ${idx + 1} (Empty)`;
         let badge = "";
-        if (slot.kind === "consumable" || slot.kind === "equip" || slot.kind === "item") {
+        if (slot && slot.icon && (slot.kind === "consumable" || slot.kind === "equip" || slot.kind === "item")) {
           const bagQty = getBagCount(slot.icon);
           badge = `<span class="qty">${bagQty}</span>`;
         }
-        el.innerHTML = `<span>${slot.icon || ""}</span>${badge}`;
-        el.onclick = () => triggerHotbarSlot(idx);
+        el.innerHTML = `<span>${(slot && slot.icon) || ""}</span>${badge}`;
+
+        el.addEventListener("pointerdown", (e) => {
+          e.stopPropagation();
+          if (game.bindingHotbarIcon) {
+            triggerHotbarSlot(idx);
+            return;
+          }
+          clearTimeout(game.hotbarDrag.longPressTimer);
+          game.hotbarDrag.active = true;
+          game.hotbarDrag.fromIdx = idx;
+          game.hotbarDrag.overIdx = idx;
+          game.hotbarDrag.moved = false;
+          game.hotbarDrag.startX = e.clientX;
+          game.hotbarDrag.startY = e.clientY;
+          if (slot && slot.icon) {
+            el.classList.add("drag-src");
+            game.hotbarDrag.longPressTimer = setTimeout(() => {
+              if (game.hotbarDrag.active && !game.hotbarDrag.moved) {
+                game.hotbarDrag.active = false;
+                game.hotbarDrag.fromIdx = null;
+                clearHotbarDragClasses();
+                clearHotbarSlot(idx, true);
+              }
+            }, 520);
+          }
+        });
+
         hb.appendChild(el);
       });
     }
+
+    window.addEventListener("pointermove", (e) => {
+      if (!game.hotbarDrag.active) return;
+      const dist = Math.hypot(e.clientX - game.hotbarDrag.startX, e.clientY - game.hotbarDrag.startY);
+      if (dist > 8) {
+        game.hotbarDrag.moved = true;
+        clearTimeout(game.hotbarDrag.longPressTimer);
+      }
+      const targetIdx = getHotbarSlotAtPoint(e.clientX, e.clientY);
+      game.hotbarDrag.overIdx = targetIdx;
+      clearHotbarDragClasses();
+      const slotEls = document.querySelectorAll("#hotbar .slot");
+      if (game.hotbarDrag.fromIdx !== null && slotEls[game.hotbarDrag.fromIdx]) {
+        slotEls[game.hotbarDrag.fromIdx].classList.add("drag-src");
+      }
+      if (targetIdx >= 0 && targetIdx !== game.hotbarDrag.fromIdx && slotEls[targetIdx]) {
+        slotEls[targetIdx].classList.add("drag-over");
+      }
+    });
+
+    window.addEventListener("pointerup", (e) => {
+      if (!game.hotbarDrag.active) return;
+      clearTimeout(game.hotbarDrag.longPressTimer);
+      const fromIdx = game.hotbarDrag.fromIdx;
+      const moved = game.hotbarDrag.moved;
+      const hbRect = document.getElementById("hotbar").getBoundingClientRect();
+      const targetIdx = getHotbarSlotAtPoint(e.clientX, e.clientY);
+      game.hotbarDrag.active = false;
+      game.hotbarDrag.fromIdx = null;
+      game.hotbarDrag.overIdx = null;
+      clearHotbarDragClasses();
+
+      if (fromIdx === null) return;
+      if (!moved) {
+        triggerHotbarSlot(fromIdx);
+        return;
+      }
+
+      if (targetIdx >= 0 && targetIdx !== fromIdx) {
+        swapHotbarSlots(fromIdx, targetIdx);
+        return;
+      }
+
+      const outsideHotbar =
+        e.clientX < hbRect.left || e.clientX > hbRect.right ||
+        e.clientY < hbRect.top || e.clientY > hbRect.bottom;
+      if (outsideHotbar) {
+        clearHotbarSlot(fromIdx, true);
+      }
+    });
 
     const backdrop = document.getElementById("modal-backdrop");
     const modalTitle = document.getElementById("modal-title");
@@ -1941,6 +2082,8 @@
         bodyText = "Stored item inside your backpack.";
       }
 
+      const boundSlotIdx = game.hotbar.findIndex((s) => s && s.icon === item.icon);
+
       const primaryBtnHtml = spec
         ? `<button class="card-btn primary" id="card-primary-btn">Equip</button>`
         : (det && det.heal)
@@ -1949,6 +2092,10 @@
 
       const extraInspectBtn = (spec || (det && det.heal))
         ? `<button class="card-btn inspect" id="card-inspect-btn">Inspect</button>`
+        : "";
+
+      const unbindBtn = boundSlotIdx >= 0
+        ? `<button class="card-btn drop" id="card-unbind-btn">Remove Bar ${boundSlotIdx + 1}</button>`
         : "";
 
       cardBox.innerHTML = `
@@ -1966,6 +2113,7 @@
           ${primaryBtnHtml}
           <button class="card-btn move" id="card-move-btn">Move</button>
           <button class="card-btn inspect" id="card-bind-btn">Hotbar</button>
+          ${unbindBtn}
           ${extraInspectBtn}
           <button class="card-btn drop" id="card-drop-btn">Drop</button>
           <button class="card-btn close" id="card-close-btn">Close</button>
@@ -1985,6 +2133,13 @@
         inspectBtn.onclick = () => {
           game.inspectedFull = true;
           renderItemCard();
+        };
+      }
+      const unbindBtnEl = document.getElementById("card-unbind-btn");
+      if (unbindBtnEl) {
+        unbindBtnEl.onclick = () => {
+          closeItemCard();
+          clearHotbarSlot(boundSlotIdx, true);
         };
       }
       document.getElementById("card-move-btn").onclick = () => {
@@ -2436,7 +2591,7 @@
       modalBody.scrollTop = prevScroll;
     }
 
-    document.getElementById("event-badge").onclick = () => saveGame(true);
+    document.getElementById("event-badge").onclick = () => { cancelBindMode(true); saveGame(true); };
     document.getElementById("open-inv").onclick = () => openModal("inventory");
     document.getElementById("open-map").onclick = () => openModal("map");
     document.getElementById("open-stats").onclick = () => openModal("stats");
