@@ -140,6 +140,33 @@
       box-shadow: 0 2px 0 #142638, inset 0 0 8px rgba(255, 224, 125, 0.75);
     }
 
+    .bind-banner {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #2b4c28;
+      border: 2px solid #6ee787;
+      border-radius: 6px;
+      padding: 4px 8px;
+      margin-bottom: 4px;
+      font-size: 10.5px;
+      font-weight: 900;
+      color: #e8ffe9;
+      pointer-events: auto;
+    }
+    .bind-banner.open { display: flex; }
+    .bind-cancel-btn {
+      background: #c93b3b;
+      border: 2px solid #3d220c;
+      color: #fff;
+      font-weight: 900;
+      font-size: 10px;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+
     .hud-bottom {
       position: absolute;
       left: 50%;
@@ -796,6 +823,10 @@
     <div class="action-btn" id="action-btn" title="Hold to Attack / Gather">⚔️</div>
 
     <div class="hud-bottom">
+      <div class="bind-banner" id="bind-banner">
+        <span id="bind-banner-text"></span>
+        <button class="bind-cancel-btn" id="bind-cancel-btn">Cancel</button>
+      </div>
       <div class="status-strip">
         <div class="hp-box">
           <div class="hp-fill" id="hp-fill"></div>
@@ -838,7 +869,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v15";
+    const SAVE_KEY = "curseidle_save_v16";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -1125,6 +1156,18 @@
       return left === 0;
     }
 
+    function syncBindBanner() {
+      const banner = document.getElementById("bind-banner");
+      const textEl = document.getElementById("bind-banner-text");
+      if (!banner || !textEl) return;
+      if (game.bindingHotbarIcon) {
+        textEl.textContent = `Tap slot 1–7 for ${game.bindingHotbarIcon}`;
+        banner.classList.add("open");
+      } else {
+        banner.classList.remove("open");
+      }
+    }
+
     function clearHotbarSlot(slotIdx, logMsg = true) {
       if (slotIdx < 0 || slotIdx >= game.hotbar.length) return;
       const prev = game.hotbar[slotIdx];
@@ -1148,9 +1191,12 @@
     function cancelBindMode(silent = true) {
       if (!game.bindingHotbarIcon) return;
       game.bindingHotbarIcon = null;
+      syncBindBanner();
       updateHud();
       if (!silent) pushLog("sys", "Hotbar bind canceled.");
     }
+
+    document.getElementById("bind-cancel-btn").onclick = () => cancelBindMode(false);
 
     function equipInventoryIndex(idx) {
       const item = game.inventory[idx];
@@ -1387,7 +1433,7 @@
         }
         saveGame(false);
         updateHud();
-        pushLog("sys", `Bound ${icon} to Hotbar ${slotIdx + 1}`);
+        pushLog("sys", `Added ${icon} to Hotbar ${slotIdx + 1}`);
         return;
       }
 
@@ -1946,6 +1992,7 @@
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
       updateZoneBanner();
+      syncBindBanner();
 
       const hb = document.getElementById("hotbar");
       hb.innerHTML = "";
@@ -1963,6 +2010,7 @@
         el.addEventListener("pointerdown", (e) => {
           e.stopPropagation();
           if (game.bindingHotbarIcon) {
+            e.preventDefault();
             triggerHotbarSlot(idx);
             return;
           }
