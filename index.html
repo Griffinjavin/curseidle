@@ -546,7 +546,7 @@
 
     <div class="chat-feed" id="chat-feed">
       <div class="chat-line sys">Stovey: Ready to farm Forest Fiends!</div>
-      <div class="chat-line combat">WavyJaVy: Hold ⚔️ to cleave nearby mobs</div>
+      <div class="chat-line combat">WavyJaVy: Hold ⚔️ to attack closest mob</div>
     </div>
 
     <div class="side-badge" id="event-badge" title="Save / Daily Rewards">
@@ -599,6 +599,7 @@
     const SAVE_KEY = "curseidle_save_v2";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 135;
+    const ATTACK_RADIUS = 115;
 
     const wrap = document.getElementById("game-wrap");
     const canvas = document.getElementById("world");
@@ -626,7 +627,7 @@
       groundDrops: [],
       logs: [
         { cls: "sys", text: "Stovey: Ready to farm Forest Fiends!" },
-        { cls: "combat", text: "WavyJaVy: Hold ⚔️ to cleave nearby mobs" }
+        { cls: "combat", text: "WavyJaVy: Hold ⚔️ to attack closest mob" }
       ],
       activeModal: null,
       statTab: "fortification",
@@ -735,7 +736,7 @@
         };
         localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
         if (showToast) {
-          spawnFloat(game.player.x, game.player.y - 74, "Game Saved", "#7ef06b", 13);
+          spawnFloat(game.player.x, game.player.y - 96, "Game Saved", "#7ef06b", 13);
           pushLog("sys", "Saved progress to browser.");
         }
       } catch (_) {}
@@ -791,11 +792,10 @@
     resize();
 
     function spawnFloat(x, y, text, color = "#ffd966", size = 14) {
-      // Stagger vertically against nearby active floating popups so numbers stay legible
       let adjY = y;
       for (const f of game.floating) {
-        if (Math.abs(f.x - x) < 42 && Math.abs(f.y - adjY) < 18) {
-          adjY -= 18;
+        if (Math.abs(f.x - x) < 48 && Math.abs(f.y - adjY) < 20) {
+          adjY -= 20;
         }
       }
       game.floating.push({ x, y: adjY, text, color, size, life: 1.05 });
@@ -822,7 +822,7 @@
         game.pendingFortPoints += 2;
         game.maxHp += 25;
         game.hp = game.maxHp;
-        spawnFloat(game.player.x, game.player.y - 84, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
+        spawnFloat(game.player.x, game.player.y - 102, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
       }
     }
 
@@ -842,7 +842,7 @@
       while (sk.xp >= sk.nextXp && sk.level < MAX_SKILL_LEVEL) {
         sk.xp -= sk.nextXp;
         sk.level += 1;
-        spawnFloat(game.player.x, game.player.y - 80, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
+        spawnFloat(game.player.x, game.player.y - 96, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
       }
       if (sk.level >= MAX_SKILL_LEVEL) sk.xp = sk.nextXp;
       updateSkillRowInPlace(sk);
@@ -1185,42 +1185,51 @@
         return;
       }
 
-      const targets = game.mobs.filter((m) => m.respawnAt <= now && Math.hypot(m.x - p.x, m.y - p.y) <= 135);
-      if (targets.length === 0) {
+      // Single-target attack against the closest alive mob within ATTACK_RADIUS
+      let target = null;
+      let bestDist = ATTACK_RADIUS;
+      for (const m of game.mobs) {
+        if (m.respawnAt > now) continue;
+        const d = Math.hypot(m.x - p.x, m.y - p.y);
+        if (d < bestDist) {
+          bestDist = d;
+          target = m;
+        }
+      }
+
+      if (!target) {
         spawnFloat(p.x, p.y - 72, "No mob in range", "#fff2cc", 13);
         return;
       }
 
-      targets.forEach((m, idx) => {
-        const xOff = (idx - (targets.length - 1) / 2) * 22;
-        const hitChance = Math.min(0.98, 0.75 + game.stats.accuracy * 0.002);
-        if (Math.random() > hitChance) {
-          spawnFloat(m.x + xOff, m.y - 56, "Miss", "#d8d8d8", 13);
-          return;
-        }
-        const dmg = 110 + Math.floor(game.stats.strength * 0.45) + Math.floor(Math.random() * 95);
-        m.hp -= dmg;
-        spawnFloat(m.x + xOff, m.y - 52, String(dmg), "#ff4d4d", 16);
+      const hitChance = Math.min(0.98, 0.75 + game.stats.accuracy * 0.002);
+      if (Math.random() > hitChance) {
+        spawnFloat(target.x, target.y - 56, "Miss", "#d8d8d8", 13);
+        return;
+      }
+      const dmg = 110 + Math.floor(game.stats.strength * 0.45) + Math.floor(Math.random() * 95);
+      target.hp -= dmg;
+      spawnFloat(target.x, target.y - 52, String(dmg), "#ff4d4d", 16);
 
-        if (m.hp <= 0) {
-          m.hp = m.maxHp;
-          m.respawnAt = now + 3500;
-          game.gold += m.gold;
-          grantCombatXp(m.xp);
-          unlockDexIcon(m.dropIcon);
-          game.groundDrops.push({
-            id: `${m.id}_${now}_${Math.random()}`,
-            icon: m.dropIcon,
-            x: m.x + (Math.random() * 18 - 9),
-            y: m.y + 4
-          });
-          spawnFloat(m.x + xOff, m.y - 72, `+${m.gold}`, "#ffd966", 14);
-          spawnFloat(p.x - 26, p.y - 74, `+${m.xp.toLocaleString()} XP`, "#ffe07d", 13);
-          pushLog("combat", `Defeated ${m.name} ${m.lv} (+${m.gold}g, +${m.xp.toLocaleString()} XP)`);
-          syncPickupButton();
-          updateHud();
-        }
-      });
+      if (target.hp <= 0) {
+        target.hp = target.maxHp;
+        target.respawnAt = now + 3500;
+        game.gold += target.gold;
+        grantCombatXp(target.xp);
+        unlockDexIcon(target.dropIcon);
+        const dropOffset = (game.groundDrops.length % 3 - 1) * 14;
+        game.groundDrops.push({
+          id: `${target.id}_${now}_${Math.random()}`,
+          icon: target.dropIcon,
+          x: target.x + dropOffset,
+          y: target.y + 4
+        });
+        spawnFloat(target.x + dropOffset, target.y - 72, `+${target.gold}`, "#ffd966", 14);
+        spawnFloat(p.x - 32, p.y - 76, `+${target.xp.toLocaleString()} XP`, "#ffe07d", 13);
+        pushLog("combat", `Defeated ${target.name} ${target.lv} (+${target.gold}g, +${target.xp.toLocaleString()} XP)`);
+        syncPickupButton();
+        updateHud();
+      }
     }
 
     const actionBtn = document.getElementById("action-btn");
@@ -1622,7 +1631,7 @@
             if (Math.random() > evadeChance) {
               const taken = Math.max(1, m.atk - Math.floor(game.stats.defence * 0.15));
               game.hp = Math.max(0, game.hp - taken);
-              spawnFloat(game.player.x + 24, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
+              spawnFloat(game.player.x + 28, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
               updateHud();
             }
           }
