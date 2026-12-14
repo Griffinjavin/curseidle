@@ -361,6 +361,36 @@
       font-size: 12px;
     }
 
+    .shop-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+    }
+    @media (max-width: 560px) { .shop-grid { grid-template-columns: 1fr; } }
+    .shop-card {
+      background: #c59152;
+      border: 2px solid #5e3917;
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .shop-meta { font-size: 11.5px; font-weight: 900; line-height: 1.35; }
+    .shop-sub { font-size: 10px; font-weight: 800; color: #4a290c; }
+    .shop-action {
+      background: #4e9e38;
+      border: 2px solid #244718;
+      color: #fff;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 6px 9px;
+      border-radius: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
     .inv-layout {
       display: grid;
       grid-template-columns: 1.35fr 1fr;
@@ -711,7 +741,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v10";
+    const SAVE_KEY = "curseidle_save_v11";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -753,6 +783,13 @@
       { x: 2540, y: 1800, w: 130, h: 8600 },
       { x: 6640, y: 2200, w: 130, h: 8200 },
       { x: 2000, y: 2240, w: 7000, h: 130 }
+    ];
+
+    const SHOP_ITEMS = [
+      { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Adds 5 🧪 to bag" },
+      { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 🔮 to bag" },
+      { id: "crimson_blade", name: "Crimson Dagger", icon: "🗡️", qty: 1, costGold: 0, costGems: 15, desc: "+38 STR, +24 ACC weapon" },
+      { id: "sun_charm", name: "Sun Charm", icon: "📿", qty: 1, costGold: 0, costGems: 10, desc: "+12 STR, +40 HP neck" }
     ];
 
     const GEAR_CATALOG = {
@@ -805,14 +842,14 @@
       mapPan: { x: 0, y: 0 },
       mapDrag: { active: false, lastX: 0, lastY: 0 },
       skills: [
-        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828" },
-        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89" },
-        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8" },
-        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d" },
-        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736" },
-        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38" },
-        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368" },
-        { id: "sailing", name: "Sailing (Soon)", icon: "⛵", level: 1, xp: 0, nextXp: 1000, color: "#5c768d" }
+        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "🪵 Logs (Pine/Oak/Maple)" },
+        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence & 💠 Ore" },
+        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish & 🦐 Shrimp" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "Rings, Charms & Gear" },
+        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "🍖 Meats & 🐟 Healing Food" },
+        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "⚔️ Blades, Helms & Plate" },
+        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368", resource: "🧪 Potions & Transmute" },
+        { id: "sailing", name: "Sailing (Soon)", icon: "⛵", level: 1, xp: 0, nextXp: 1000, color: "#5c768d", resource: "Aros Coast Voyages" }
       ],
       gear: {
         helm: { icon: "🪖", name: "Steel Helm" },
@@ -884,6 +921,7 @@
 
     const skillDomMap = new Map();
     let skillsListEl = null;
+    let skillDetailEl = null;
 
     function getRegionAt(x, y) {
       for (const r of REGIONS) {
@@ -1645,6 +1683,13 @@
     const modalBody = document.getElementById("modal-body");
 
     function mountSkillsGrid() {
+      const wrapDiv = document.createElement("div");
+      skillDetailEl = document.createElement("div");
+      skillDetailEl.className = "stats-list";
+      skillDetailEl.style.marginBottom = "8px";
+      const activeSk = game.skills.find((s) => s.id === game.mode) || game.skills[0];
+      skillDetailEl.textContent = `${activeSk.icon} ${activeSk.name} (Max Lv ${MAX_SKILL_LEVEL}) — Items: ${activeSk.resource}`;
+
       skillsListEl = document.createElement("div");
       skillsListEl.className = "skills-grid";
       skillDomMap.clear();
@@ -1679,21 +1724,24 @@
         const xpEl = document.createElement("span");
         xpEl.textContent = `${s.xp} / ${s.nextXp} XP`;
         const hintSpan = document.createElement("span");
-        hintSpan.textContent = ["woodcutting", "mining", "fishing"].includes(s.id) ? "Equip Tool" : "Skill";
+        hintSpan.textContent = ["woodcutting", "mining", "fishing"].includes(s.id) ? "Equip Tool" : "Info";
         subRow.append(xpEl, hintSpan);
         infoDiv.append(topRow, barDiv, subRow);
         tile.append(iconDiv, infoDiv);
         tile.onclick = () => {
+          if (skillDetailEl) {
+            skillDetailEl.textContent = `${s.icon} ${s.name} (Lv ${s.level}/${MAX_SKILL_LEVEL}) — Items: ${s.resource}`;
+          }
           if (["woodcutting", "mining", "fishing"].includes(s.id)) {
             setGameMode(s.id, s.icon);
-            closeModal();
           }
         };
         skillDomMap.set(s.id, { tile, lvEl, fillEl, xpEl });
         skillsListEl.appendChild(tile);
       }
+      wrapDiv.append(skillDetailEl, skillsListEl);
       modalBody.innerHTML = "";
-      modalBody.appendChild(skillsListEl);
+      modalBody.appendChild(wrapDiv);
     }
 
     function openModal(tab) {
@@ -1704,6 +1752,7 @@
     function closeModal() {
       game.activeModal = null;
       skillsListEl = null;
+      skillDetailEl = null;
       backdrop.classList.remove("open");
     }
 
@@ -1815,7 +1864,49 @@
       }
 
       skillsListEl = null;
-      if (game.activeModal === "inventory") {
+      skillDetailEl = null;
+      if (game.activeModal === "shop") {
+        modalTitle.textContent = "Aros Supply Shop";
+        modalBody.innerHTML = `
+          <div class="shop-grid">
+            ${SHOP_ITEMS.map((item) => {
+              const costLabel = item.costGems > 0 ? `💎 ${item.costGems}` : `🪙 ${item.costGold.toLocaleString()}`;
+              return `
+                <div class="shop-card">
+                  <div>
+                    <div class="shop-meta">${item.icon} ${item.name} (x${item.qty})</div>
+                    <div class="shop-sub">${item.desc}</div>
+                  </div>
+                  <button class="shop-action" data-shop-id="${item.id}">${costLabel}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        modalBody.querySelectorAll("[data-shop-id]").forEach((btn) => {
+          btn.onclick = () => {
+            const shopItem = SHOP_ITEMS.find((s) => s.id === btn.dataset.shopId);
+            if (!shopItem) return;
+            if (shopItem.costGems > 0) {
+              if (game.gems < shopItem.costGems) {
+                pushLog("sys", "Not enough gems.");
+                return;
+              }
+              game.gems -= shopItem.costGems;
+            } else {
+              if (game.gold < shopItem.costGold) {
+                pushLog("sys", "Not enough gold.");
+                return;
+              }
+              game.gold -= shopItem.costGold;
+            }
+            addInventoryItem(shopItem.icon, shopItem.qty);
+            saveGame(false);
+            updateHud();
+            pushLog("sys", `Bought ${shopItem.name} (x${shopItem.qty})`);
+          };
+        });
+      } else if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
         const eff = getEffectiveStats();
         const cells = Array.from({ length: 24 }, (_, i) => {
@@ -1977,6 +2068,7 @@
     document.getElementById("switch-stats").onclick = () => openModal("stats");
     document.getElementById("switch-skills").onclick = () => openModal("skills");
     document.getElementById("switch-dex").onclick = () => openModal("dex");
+    document.getElementById("buy-btn").onclick = () => openModal("shop");
     document.getElementById("close-modal").onclick = closeModal;
     backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(); });
 
