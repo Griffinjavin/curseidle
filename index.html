@@ -741,7 +741,7 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v11";
+    const SAVE_KEY = "curseidle_save_v12";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -1520,18 +1520,20 @@
 
       if (game.mode === "fishing") {
         let closestFish = null;
-        let bestFishDist = GATHER_RADIUS + 50;
+        let bestFishDist = GATHER_RADIUS;
         for (const pr of game.props) {
           if (pr.skill !== "fishing") continue;
           const d = Math.hypot(pr.x - p.x, pr.y - p.y);
           if (d < bestFishDist) { bestFishDist = d; closestFish = pr; }
         }
-        const caughtIcon = closestFish ? closestFish.itemIcon : "🐟";
-        const xpGain = closestFish ? closestFish.xpGain : 150;
-        addInventoryItem(caughtIcon, 1);
-        grantSkillXp("fishing", xpGain);
-        spawnFloat(p.x, p.y - 72, `+1 ${caughtIcon} (+${xpGain} XP)`, "#7be0ff", 13);
-        updateHud();
+        if (closestFish) {
+          addInventoryItem(closestFish.itemIcon, 1);
+          grantSkillXp("fishing", closestFish.xpGain);
+          spawnFloat(closestFish.x, closestFish.y - 44, `+1 ${closestFish.itemIcon} (+${closestFish.xpGain} XP)`, "#7be0ff", 13);
+          updateHud();
+        } else {
+          spawnFloat(p.x, p.y - 72, "Move closer to water", "#fff2cc", 13);
+        }
         return;
       }
 
@@ -1745,6 +1747,7 @@
     }
 
     function openModal(tab) {
+      stopHoldAction();
       game.activeModal = tab;
       backdrop.classList.add("open");
       renderModal();
