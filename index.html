@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
-  <title>Curse of Aros — Pixel Idle</title>
+  <title>Curse of Aros — Pixel Idle RPG</title>
   <style>
     * {
       box-sizing: border-box;
@@ -34,6 +34,22 @@
       image-rendering: pixelated;
       image-rendering: crisp-edges;
       touch-action: none;
+    }
+
+    .hud-top-left {
+      position: absolute;
+      left: 12px;
+      top: max(12px, env(safe-area-inset-top));
+      background: rgba(34, 21, 11, 0.88);
+      border: 2px solid #8f5a2b;
+      border-radius: 7px;
+      padding: 6px 9px;
+      font-size: 11px;
+      font-weight: 900;
+      line-height: 1.4;
+      color: #ffdf85;
+      z-index: 12;
+      pointer-events: none;
     }
 
     .side-badge {
@@ -304,7 +320,9 @@
       color: #fff;
       text-shadow: 1px 1px 0 #2b1606;
     }
-    .gear-box {
+
+    /* RuneScape-style gear bar layout */
+    .rs-gear-panel {
       background: #c38e4e;
       border: 2px solid #69401a;
       border-radius: 7px;
@@ -313,17 +331,37 @@
       flex-direction: column;
       gap: 8px;
     }
-    .gear-row { display: flex; justify-content: center; gap: 8px; }
-    .gear-slot {
-      width: 48px;
-      height: 48px;
-      background: #9d6931;
-      border: 2px solid #47290e;
+    .rs-gear-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 52px);
+      gap: 6px;
+      justify-content: center;
+      background: #7c5128;
+      border: 2px solid #3d220c;
       border-radius: 6px;
+      padding: 8px;
+    }
+    .rs-slot {
+      width: 52px;
+      height: 52px;
+      background: #b58043;
+      border: 2px solid #3d220c;
+      border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 22px;
+      font-size: 21px;
+      position: relative;
+    }
+    .rs-slot.empty { background: #69431f; opacity: 0.72; }
+    .rs-slot .lbl {
+      position: absolute;
+      top: 1px;
+      left: 3px;
+      font-size: 8px;
+      font-weight: 900;
+      color: #fff2ce;
+      text-shadow: 1px 1px 0 #241205;
     }
     .stats-list {
       font-size: 12px;
@@ -428,6 +466,14 @@
       margin-top: 4px;
     }
     .skill-fill { height: 100%; background: #49b85c; transition: width 0.15s; }
+    .skill-sub {
+      display: flex;
+      justify-content: space-between;
+      font-size: 10px;
+      font-weight: 800;
+      margin-top: 2px;
+      color: #3b2009;
+    }
 
     .dex-grid {
       display: grid;
@@ -485,7 +531,12 @@
   <div id="game-wrap">
     <canvas id="world"></canvas>
 
-    <div class="side-badge" id="event-badge" title="Daily Rewards">
+    <div class="hud-top-left" id="hud-top-left">
+      <div id="hud-mode">Mode: COMBAT</div>
+      <div id="hud-status">Hold ⚔️ near target</div>
+    </div>
+
+    <div class="side-badge" id="event-badge" title="Save / Daily Rewards">
       <span class="lamp">🪔</span>
       <span class="count" id="badge-count">0</span>
     </div>
@@ -530,6 +581,10 @@
   </div>
 
   <script>
+    const SAVE_KEY = "curseidle_save_v1";
+    const MAX_SKILL_LEVEL = 120;
+    const GATHER_RADIUS = 135;
+
     const wrap = document.getElementById("game-wrap");
     const canvas = document.getElementById("world");
     const ctx = canvas.getContext("2d");
@@ -546,6 +601,8 @@
       holdingAction: false,
       actionCooldown: 0,
       mobAttackTimer: 0,
+      autoSaveTimer: 0,
+      lastStatus: "Hold ⚔️ near target",
       player: { x: 760, y: 420, speed: 175, walkPhase: 0 },
       camera: { x: 760, y: 420, zoom: 1.35 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
@@ -558,16 +615,26 @@
       mapZoom: 1,
       mapPan: { x: 0, y: 0 },
       skills: [
-        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 64, color: "#8c5828" },
-        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 78, color: "#6c7a89" },
-        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 100, color: "#3898c8" },
-        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 15, color: "#b87a3d" },
-        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 88, color: "#d97736" },
-        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 52, color: "#c94a38" },
-        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 40, color: "#58b368" },
-        { id: "sailing", name: "Sailing (Soon)", icon: "⛵", level: 1, xp: 0, color: "#5c768d" }
+        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828" },
+        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89" },
+        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d" },
+        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736" },
+        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38" },
+        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368" },
+        { id: "sailing", name: "Sailing (Soon)", icon: "⛵", level: 1, xp: 0, nextXp: 1000, color: "#5c768d" }
       ],
-      gear: { helm: "🛡️", cape: "🧥", amulet: "📿", weapon: "⚔️", chest: "🦺", shield: "🛡️", ring: "💍", boots: "🥾", pet: "🦉" },
+      gear: {
+        helm: { icon: "🪖", name: "Steel Helm" },
+        cape: { icon: "🧥", name: "Ranger Cape" },
+        amulet: { icon: "📿", name: "Sun Charm" },
+        weapon: { icon: "⚔️", name: "Aros Blade" },
+        chest: { icon: "🦺", name: "Platebody" },
+        shield: { icon: "🛡️", name: "Kite Shield" },
+        ring: { icon: "💍", name: "Swift Ring" },
+        boots: { icon: "🥾", name: "Leather Boots" },
+        pet: { icon: "🦉", name: "Owlet" }
+      },
       hotbar: [
         { icon: "🍖", qty: null, heal: 350 },
         { icon: "🥩", qty: null, heal: 500 },
@@ -579,13 +646,14 @@
       ],
       inventory: [
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
-        { icon: "🪵", count: 84 }, { icon: "🪨", count: 61 }, { icon: "💎", count: 12 },
-        { icon: "🧪", count: 24 }, { icon: "🥩", count: 18 }, { icon: "⚔️", count: 1 }
+        { icon: "🪵", count: 84 }, { icon: "🪨", count: 61 }, { icon: "✨", count: 25 },
+        { icon: "💎", count: 12 }, { icon: "🧪", count: 24 }, { icon: "🥩", count: 18 },
+        { icon: "⚔️", count: 1 }
       ],
       dexEntries: [
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🦉", unlocked: true },
         { icon: "🐉", unlocked: true }, { icon: "🦀", unlocked: true }, { icon: "🐟", unlocked: true },
-        { icon: "🪨", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "🧪", unlocked: true },
+        { icon: "🪨", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "✨", unlocked: true },
         { icon: "🐺", unlocked: false }, { icon: "🧙", unlocked: false }, { icon: "🦴", unlocked: false },
         { icon: "🦂", unlocked: false }, { icon: "👻", unlocked: false }, { icon: "🕷️", unlocked: false },
         { icon: "🔥", unlocked: false }, { icon: "❄️", unlocked: false }, { icon: "👑", unlocked: false }
@@ -593,21 +661,83 @@
       mobs: [
         { id: "c1", name: "Chicken", lv: 1, x: 540, y: 260, homeX: 540, homeY: 260, hp: 30, maxHp: 30, atk: 4, gold: 45, xp: 55, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
         { id: "c2", name: "Chicken", lv: 1, x: 640, y: 310, homeX: 640, homeY: 310, hp: 30, maxHp: 30, atk: 4, gold: 50, xp: 55, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
-        { id: "f1", name: "Forest Fiend", lv: 53, x: 880, y: 290, homeX: 880, homeY: 290, hp: 240, maxHp: 240, atk: 24, gold: 260, xp: 240, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 880, y: 290, homeX: 880, homeY: 290, hp: 240, maxHp: 240, atk: 24, gold: 260, xp: 240, dropIcon: "✨", respawnAt: 0, kind: "fiend" },
         { id: "f2", name: "Forest Fiend", lv: 53, x: 960, y: 380, homeX: 960, homeY: 380, hp: 240, maxHp: 240, atk: 24, gold: 280, xp: 240, dropIcon: "💎", respawnAt: 0, kind: "fiend" },
         { id: "f3", name: "Forest Fiend", lv: 53, x: 840, y: 470, homeX: 840, homeY: 470, hp: 240, maxHp: 240, atk: 26, gold: 310, xp: 260, dropIcon: "🥩", respawnAt: 0, kind: "fiend" }
       ],
       props: [
-        { x: 470, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 14, depletedUntil: 0 },
-        { x: 430, y: 330, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 18, depletedUntil: 0 },
-        { x: 510, y: 460, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 14, depletedUntil: 0 },
-        { x: 990, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 16, depletedUntil: 0 },
-        { x: 1040, y: 320, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 20, depletedUntil: 0 },
-        { x: 930, y: 530, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 16, depletedUntil: 0 },
-        { x: 460, y: 550, kind: "rock", skill: "mining", itemIcon: "🪨", xpGain: 18, depletedUntil: 0 },
-        { x: 980, y: 490, kind: "rock", skill: "mining", itemIcon: "🪨", xpGain: 22, depletedUntil: 0 }
+        { x: 470, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 430, y: 330, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
+        { x: 510, y: 460, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 990, y: 210, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
+        { x: 1040, y: 320, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
+        { x: 930, y: 530, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
+        { x: 460, y: 550, kind: "rock", skill: "mining", itemIcon: "✨", xpGain: 190, depletedUntil: 0 },
+        { x: 980, y: 490, kind: "rock", skill: "mining", itemIcon: "🪨", xpGain: 220, depletedUntil: 0 }
       ]
     };
+
+    const skillDomMap = new Map();
+    let skillsListEl = null;
+
+    function saveGame(showToast = false) {
+      try {
+        const payload = {
+          hp: game.hp,
+          maxHp: game.maxHp,
+          level: game.level,
+          xp: game.xp,
+          nextXp: game.nextXp,
+          gold: game.gold,
+          gems: game.gems,
+          mode: game.mode,
+          pendingFortPoints: game.pendingFortPoints,
+          stats: game.stats,
+          skills: game.skills,
+          inventory: game.inventory,
+          hotbar: game.hotbar,
+          player: { x: game.player.x, y: game.player.y }
+        };
+        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        if (showToast) {
+          spawnFloat(game.player.x, game.player.y - 52, "Game Saved", "#7ef06b");
+        }
+      } catch (_) {}
+    }
+
+    function loadGame() {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) return;
+        const data = JSON.parse(raw);
+        if (typeof data.hp === "number") game.hp = data.hp;
+        if (typeof data.maxHp === "number") game.maxHp = data.maxHp;
+        if (typeof data.level === "number") game.level = data.level;
+        if (typeof data.xp === "number") game.xp = data.xp;
+        if (typeof data.nextXp === "number") game.nextXp = data.nextXp;
+        if (typeof data.gold === "number") game.gold = data.gold;
+        if (typeof data.gems === "number") game.gems = data.gems;
+        if (typeof data.mode === "string") game.mode = data.mode;
+        if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
+        if (data.stats) game.stats = { ...game.stats, ...data.stats };
+        if (Array.isArray(data.skills)) {
+          data.skills.forEach((savedSk) => {
+            const match = game.skills.find((s) => s.id === savedSk.id);
+            if (match) Object.assign(match, savedSk);
+          });
+        }
+        if (Array.isArray(data.inventory)) game.inventory = data.inventory;
+        if (Array.isArray(data.hotbar)) game.hotbar = data.hotbar;
+        if (data.player && typeof data.player.x === "number" && typeof data.player.y === "number") {
+          game.player.x = data.player.x;
+          game.player.y = data.player.y;
+          game.camera.x = data.player.x;
+          game.camera.y = data.player.y;
+        }
+      } catch (_) {}
+    }
+
+    loadGame();
 
     function resize() {
       const rect = wrap.getBoundingClientRect();
@@ -649,17 +779,47 @@
       }
     }
 
+    function updateSkillRowInPlace(sk) {
+      const entry = skillDomMap.get(sk.id);
+      if (!entry) return;
+      const pct = Math.min(100, Math.round((sk.xp / Math.max(1, sk.nextXp)) * 100));
+      entry.lvEl.textContent = `Lv ${sk.level}/${MAX_SKILL_LEVEL}`;
+      entry.fillEl.style.width = `${pct}%`;
+      entry.xpEl.textContent = `${sk.xp} / ${sk.nextXp} XP`;
+    }
+
     function grantSkillXp(skillId, amount) {
       const sk = game.skills.find((s) => s.id === skillId);
-      if (!sk) return;
+      if (!sk || sk.level >= MAX_SKILL_LEVEL) return;
       sk.xp += amount;
-      while (sk.xp >= 100 && sk.level < 120) {
-        sk.xp -= 100;
+      while (sk.xp >= sk.nextXp && sk.level < MAX_SKILL_LEVEL) {
+        sk.xp -= sk.nextXp;
         sk.level += 1;
         spawnFloat(game.player.x, game.player.y - 66, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
       }
-      if (sk.level >= 120) sk.xp = 100;
-      if (game.activeModal === "skills") renderModal();
+      if (sk.level >= MAX_SKILL_LEVEL) sk.xp = sk.nextXp;
+      updateSkillRowInPlace(sk);
+    }
+
+    function setGameMode(nextMode, iconOverride) {
+      game.mode = nextMode;
+      const btn = document.getElementById("action-btn");
+      if (iconOverride) {
+        btn.textContent = iconOverride;
+      } else if (nextMode === "woodcutting") {
+        btn.textContent = "🪓";
+      } else if (nextMode === "mining") {
+        btn.textContent = "⛏️";
+      } else if (nextMode === "fishing") {
+        btn.textContent = "🎣";
+      } else {
+        btn.textContent = "⚔️";
+      }
+      if (game.activeModal === "skills" && skillsListEl) {
+        skillsListEl.querySelectorAll(".skill-tile").forEach((el) => {
+          el.classList.toggle("active-skill", el.dataset.skill === game.mode);
+        });
+      }
     }
 
     function px(x, y, w, h, fill) {
@@ -908,15 +1068,16 @@
 
       if (game.mode === "fishing") {
         addInventoryItem("🐟", 1);
-        grantSkillXp("fishing", 15);
-        spawnFloat(p.x, p.y - 48, "+1 Fish (+15 XP)", "#7be0ff");
+        grantSkillXp("fishing", 150);
+        game.lastStatus = "Fishing: +1 Fish";
+        spawnFloat(p.x, p.y - 48, "+1 Fish (+150 XP)", "#7be0ff");
         updateHud();
         return;
       }
 
       if (game.mode === "woodcutting" || game.mode === "mining") {
         let closestProp = null;
-        let bestPropDist = 115;
+        let bestPropDist = GATHER_RADIUS;
         for (const pr of game.props) {
           if (pr.skill !== game.mode || pr.depletedUntil > now) continue;
           const d = Math.hypot(pr.x - p.x, pr.y - p.y);
@@ -928,18 +1089,20 @@
         if (closestProp) {
           addInventoryItem(closestProp.itemIcon, 1);
           grantSkillXp(game.mode, closestProp.xpGain);
+          const rolls = Math.floor(Math.random() * 8) + 1;
+          game.lastStatus = `${game.mode}: +1 (${rolls}/8 roll)`;
           spawnFloat(closestProp.x, closestProp.y - 40, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966");
-          if (Math.random() < 0.25) {
+          if (rolls === 1) {
             closestProp.depletedUntil = now + 4500;
           }
           updateHud();
         } else {
+          game.lastStatus = `Move near ${game.mode} node`;
           spawnFloat(p.x, p.y - 46, "Move closer to node", "#fff2cc");
         }
         return;
       }
 
-      // Combat mode: attack nearest alive mob within range
       let nearest = null;
       let bestDist = 125;
       for (const m of game.mobs) {
@@ -954,11 +1117,13 @@
       if (nearest) {
         const hitChance = Math.min(0.98, 0.72 + game.stats.accuracy * 0.002);
         if (Math.random() > hitChance) {
+          game.lastStatus = `Missed ${nearest.name}`;
           spawnFloat(nearest.x, nearest.y - 42, "Miss", "#d8d8d8");
           return;
         }
         const dmg = 35 + Math.floor(game.stats.strength * 0.7) + Math.floor(Math.random() * 28);
         nearest.hp -= dmg;
+        game.lastStatus = `Hitting ${nearest.name} Lv ${nearest.lv}`;
         spawnFloat(nearest.x, nearest.y - 42, `-${dmg}`, "#ff6b6b");
 
         if (nearest.hp <= 0) {
@@ -967,10 +1132,12 @@
           game.gold += nearest.gold;
           grantCombatXp(nearest.xp);
           addInventoryItem(nearest.dropIcon, 1);
+          game.lastStatus = `Defeated ${nearest.name} (+${nearest.gold}g)`;
           spawnFloat(nearest.x, nearest.y - 58, `+${nearest.gold}g  ${nearest.dropIcon}`, "#ffd966");
           updateHud();
         }
       } else {
+        game.lastStatus = "Hold ⚔️ near target";
         spawnFloat(p.x, p.y - 46, "No mob in range", "#fff2cc");
       }
     }
@@ -1026,6 +1193,8 @@
       document.getElementById("lv-pill").textContent = `Lv ${game.level}`;
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
+      document.getElementById("hud-mode").textContent = `Mode: ${game.mode.toUpperCase()}`;
+      document.getElementById("hud-status").textContent = game.lastStatus;
 
       const hb = document.getElementById("hotbar");
       hb.innerHTML = "";
@@ -1038,6 +1207,11 @@
             game.hp = Math.min(game.maxHp, game.hp + slot.heal);
             spawnFloat(game.player.x, game.player.y - 45, `+${slot.heal} HP`, "#6ee787");
             updateHud();
+          } else if (slot.icon === "📜") {
+            setGameMode("combat", "⚔️");
+            game.lastStatus = "Switched to COMBAT";
+            spawnFloat(game.player.x, game.player.y - 45, "Combat Mode", "#ffd966");
+            updateHud();
           }
         };
         hb.appendChild(el);
@@ -1048,6 +1222,71 @@
     const modalTitle = document.getElementById("modal-title");
     const modalBody = document.getElementById("modal-body");
 
+    function mountSkillsGrid() {
+      skillsListEl = document.createElement("div");
+      skillsListEl.className = "skills-grid";
+      skillDomMap.clear();
+
+      for (const s of game.skills) {
+        const tile = document.createElement("div");
+        tile.className = `skill-tile${game.mode === s.id ? " active-skill" : ""}`;
+        tile.dataset.skill = s.id;
+
+        const iconDiv = document.createElement("div");
+        iconDiv.style.fontSize = "26px";
+        iconDiv.textContent = s.icon;
+
+        const infoDiv = document.createElement("div");
+        infoDiv.style.flex = "1";
+
+        const topRow = document.createElement("div");
+        topRow.style.display = "flex";
+        topRow.style.justifyContent = "space-between";
+        topRow.style.fontWeight = "900";
+        topRow.style.fontSize = "13px";
+
+        const nameSpan = document.createElement("span");
+        nameSpan.textContent = s.name;
+
+        const lvEl = document.createElement("span");
+        lvEl.textContent = `Lv ${s.level}/${MAX_SKILL_LEVEL}`;
+
+        topRow.append(nameSpan, lvEl);
+
+        const barDiv = document.createElement("div");
+        barDiv.className = "skill-bar";
+        const fillEl = document.createElement("div");
+        fillEl.className = "skill-fill";
+        fillEl.style.background = s.color;
+        fillEl.style.width = `${Math.min(100, Math.round((s.xp / Math.max(1, s.nextXp)) * 100))}%`;
+        barDiv.appendChild(fillEl);
+
+        const subRow = document.createElement("div");
+        subRow.className = "skill-sub";
+        const xpEl = document.createElement("span");
+        xpEl.textContent = `${s.xp} / ${s.nextXp} XP`;
+        const hintSpan = document.createElement("span");
+        hintSpan.textContent = ["woodcutting", "mining", "fishing"].includes(s.id) ? "Equip Tool" : "Skill";
+        subRow.append(xpEl, hintSpan);
+
+        infoDiv.append(topRow, barDiv, subRow);
+        tile.append(iconDiv, infoDiv);
+
+        tile.onclick = () => {
+          if (["woodcutting", "mining", "fishing"].includes(s.id)) {
+            setGameMode(s.id, s.icon);
+            closeModal();
+          }
+        };
+
+        skillDomMap.set(s.id, { tile, lvEl, fillEl, xpEl });
+        skillsListEl.appendChild(tile);
+      }
+
+      modalBody.innerHTML = "";
+      modalBody.appendChild(skillsListEl);
+    }
+
     function openModal(tab) {
       game.activeModal = tab;
       backdrop.classList.add("open");
@@ -1055,25 +1294,41 @@
     }
     function closeModal() {
       game.activeModal = null;
+      skillsListEl = null;
       backdrop.classList.remove("open");
     }
 
     function renderModal() {
       const prevScroll = modalBody.scrollTop;
+      if (game.activeModal === "skills") {
+        modalTitle.textContent = "Skills (Max Lv 120)";
+        mountSkillsGrid();
+        modalBody.scrollTop = prevScroll;
+        return;
+      }
+
+      skillsListEl = null;
       if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
         const cells = Array.from({ length: 24 }, (_, i) => {
           const item = game.inventory[i];
           return `<div class="inv-cell">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
         }).join("");
+        const slotOrder = [
+          ["helm", "Helm"], ["cape", "Cape"], ["amulet", "Neck"],
+          ["weapon", "Main"], ["chest", "Body"], ["shield", "Off"],
+          ["ring", "Ring"], ["boots", "Feet"], ["pet", "Pet"]
+        ];
+        const gearCells = slotOrder.map(([key, lbl]) => {
+          const item = game.gear[key];
+          return `<div class="rs-slot ${item ? "" : "empty"}" title="${item ? item.name : lbl}"><span class="lbl">${lbl}</span><span>${item ? item.icon : ""}</span></div>`;
+        }).join("");
         modalBody.innerHTML = `
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
-            <div class="gear-box">
-              <div class="gear-row"><div class="gear-slot">${game.gear.helm}</div></div>
-              <div class="gear-row"><div class="gear-slot">${game.gear.cape}</div><div class="gear-slot">${game.gear.amulet}</div></div>
-              <div class="gear-row"><div class="gear-slot">${game.gear.weapon}</div><div class="gear-slot">${game.gear.chest}</div><div class="gear-slot">${game.gear.shield}</div></div>
-              <div class="gear-row"><div class="gear-slot">${game.gear.ring}</div><div class="gear-slot">${game.gear.boots}</div></div>
+            <div class="rs-gear-panel">
+              <div style="font-weight:900; font-size:13px; text-align:center;">Equipment</div>
+              <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
                 <div>HP Bonus: +${game.stats.hpBonus}</div>
                 <div>Strength: +${game.stats.strength}</div>
@@ -1153,35 +1408,8 @@
           document.getElementById("def-plus").onclick = () => { if (game.pendingFortPoints > 0) { game.stats.defence += 2; game.pendingFortPoints--; renderModal(); } };
           document.getElementById("def-minus").onclick = () => { game.stats.defence = Math.max(0, game.stats.defence - 2); game.pendingFortPoints++; renderModal(); };
           document.getElementById("stat-reset").onclick = () => { game.stats.hpBonus = 0; game.stats.strength = 0; game.stats.accuracy = 0; game.stats.defence = 0; game.pendingFortPoints = 6; renderModal(); };
-          document.getElementById("stat-apply").onclick = () => { game.maxHp = 4240 + game.stats.hpBonus; game.hp = game.maxHp; updateHud(); renderModal(); };
+          document.getElementById("stat-apply").onclick = () => { game.maxHp = 4240 + game.stats.hpBonus; game.hp = game.maxHp; saveGame(false); updateHud(); renderModal(); };
         }
-      } else if (game.activeModal === "skills") {
-        modalTitle.textContent = "Skills (Max Lv 120)";
-        modalBody.innerHTML = `
-          <div class="skills-grid">
-            ${game.skills.map((s) => `
-              <div class="skill-tile ${game.mode === s.id ? "active-skill" : ""}" data-skill="${s.id}">
-                <div style="font-size:26px;">${s.icon}</div>
-                <div style="flex:1;">
-                  <div style="display:flex; justify-content:space-between; font-weight:900; font-size:13px;">
-                    <span>${s.name}</span><span>Lv ${s.level}/120</span>
-                  </div>
-                  <div class="skill-bar"><div class="skill-fill" style="width:${s.xp}%; background:${s.color};"></div></div>
-                </div>
-              </div>
-            `).join("")}
-          </div>
-        `;
-        modalBody.querySelectorAll("[data-skill]").forEach((tile) => {
-          tile.onclick = () => {
-            const key = tile.dataset.skill;
-            if (["woodcutting", "mining", "fishing"].includes(key)) {
-              game.mode = key;
-              actionBtn.textContent = tile.querySelector("div").textContent;
-              closeModal();
-            }
-          };
-        });
       } else if (game.activeModal === "dex") {
         const unlocked = game.dexEntries.filter((d) => d.unlocked).length;
         modalTitle.textContent = `Arosdex (${unlocked}/${game.dexEntries.length})`;
@@ -1225,6 +1453,7 @@
       modalBody.scrollTop = prevScroll;
     }
 
+    document.getElementById("event-badge").onclick = () => saveGame(true);
     document.getElementById("open-inv").onclick = () => openModal("inventory");
     document.getElementById("open-map").onclick = () => openModal("map");
     document.getElementById("open-stats").onclick = () => openModal("stats");
@@ -1256,7 +1485,6 @@
         game.actionCooldown = 0.75;
       }
 
-      // Enemy retaliation when close to an alive mob
       game.mobAttackTimer += dt;
       if (game.mobAttackTimer >= 1.5) {
         game.mobAttackTimer = 0;
@@ -1275,6 +1503,12 @@
         }
       }
 
+      game.autoSaveTimer += dt;
+      if (game.autoSaveTimer >= 15) {
+        game.autoSaveTimer = 0;
+        saveGame(false);
+      }
+
       for (let i = game.floating.length - 1; i >= 0; i--) {
         game.floating[i].y -= 24 * dt;
         game.floating[i].life -= dt;
@@ -1285,6 +1519,7 @@
       requestAnimationFrame(tick);
     }
 
+    setGameMode(game.mode);
     updateHud();
     requestAnimationFrame(tick);
   </script>
