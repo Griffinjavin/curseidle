@@ -40,7 +40,7 @@
       position: absolute;
       top: max(8px, env(safe-area-inset-top));
       right: 10px;
-      background: rgba(42, 24, 10, 0.85);
+      background: rgba(42, 24, 10, 0.88);
       border: 2px solid #8a562b;
       border-radius: 6px;
       padding: 4px 8px;
@@ -50,6 +50,7 @@
       z-index: 12;
       pointer-events: none;
       text-align: right;
+      max-width: 138px;
     }
     .zone-sub {
       font-size: 9.5px;
@@ -60,10 +61,10 @@
       position: absolute;
       left: 10px;
       top: max(8px, env(safe-area-inset-top));
-      max-width: min(300px, calc(100vw - 145px));
-      font-size: 11px;
+      max-width: min(290px, calc(100vw - 158px));
+      font-size: 10.5px;
       font-weight: 900;
-      line-height: 1.35;
+      line-height: 1.32;
       z-index: 12;
       pointer-events: none;
       text-shadow: 1px 1px 0 #140d07, -1px -1px 0 #140d07, 1px -1px 0 #140d07, -1px 1px 0 #140d07;
@@ -74,7 +75,7 @@
     .side-badge {
       position: absolute;
       right: 10px;
-      top: 34%;
+      top: 35%;
       transform: translateY(-50%);
       background: #c78b36;
       border: 3px solid #4a2c12;
@@ -84,13 +85,13 @@
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 4px;
+      gap: 3px;
       cursor: pointer;
       z-index: 12;
     }
     .side-badge .lamp { font-size: 20px; }
     .side-badge .count {
-      font-size: 11px;
+      font-size: 10.5px;
       font-weight: 900;
       color: #fff4d2;
       text-shadow: 1px 1px 0 #3b2009;
@@ -99,7 +100,7 @@
     .pickup-btn {
       position: absolute;
       right: 12px;
-      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px);
       width: 54px;
       height: 54px;
       border-radius: 10px;
@@ -120,8 +121,8 @@
       position: absolute;
       right: 10px;
       bottom: max(12px, env(safe-area-inset-bottom));
-      width: 62px;
-      height: 62px;
+      width: 64px;
+      height: 64px;
       border-radius: 10px;
       background: #3d75a8;
       border: 3px solid #1d3954;
@@ -129,7 +130,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 27px;
+      font-size: 28px;
       cursor: pointer;
       z-index: 14;
     }
@@ -148,11 +149,20 @@
       z-index: 12;
       pointer-events: none;
     }
-    @media (max-width: 520px) {
+    @media (max-width: 540px) {
       .hud-bottom {
         left: 8px;
         transform: none;
-        width: calc(100vw - 84px);
+        width: calc(100vw - 86px);
+      }
+      .zone-banner {
+        font-size: 10px;
+        padding: 4px 6px;
+        max-width: 122px;
+      }
+      .chat-feed {
+        max-width: calc(100vw - 142px);
+        font-size: 10px;
       }
     }
     .status-strip {
@@ -170,7 +180,7 @@
       position: relative;
       flex: 1;
       min-width: 74px;
-      height: 20px;
+      height: 22px;
       background: #3b1917;
       border: 2px solid #241108;
       border-radius: 4px;
@@ -184,7 +194,7 @@
     }
     .hp-text {
       position: relative;
-      top: -20px;
+      top: -22px;
       width: 100%;
       height: 100%;
       display: flex;
@@ -204,14 +214,14 @@
       white-space: nowrap;
     }
     .icon-btn {
-      width: 24px;
-      height: 23px;
+      width: 26px;
+      height: 25px;
       background: #8f5a2b;
       border: 2px solid #351d0b;
       border-radius: 5px;
       color: #fff2ce;
       font-weight: 900;
-      font-size: 11px;
+      font-size: 12px;
       cursor: pointer;
       display: grid;
       place-items: center;
@@ -232,6 +242,7 @@
     }
     .slot {
       aspect-ratio: 1 / 1;
+      min-height: 36px;
       background: #b88346;
       border: 2px solid #4c2d12;
       box-shadow: inset 2px 2px 0 #d5a365, inset -2px -2px 0 #8a5b28;
@@ -240,7 +251,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 16px;
+      font-size: 17px;
       cursor: pointer;
     }
     .slot .qty {
@@ -256,7 +267,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.6);
+      background: rgba(0, 0, 0, 0.62);
       display: none;
       align-items: center;
       justify-content: center;
@@ -265,8 +276,8 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-window {
-      width: min(740px, calc(100vw - 16px));
-      max-height: 86dvh;
+      width: min(740px, calc(100vw - 12px));
+      max-height: 88dvh;
       background: #d6a464;
       border: 3px solid #3d220c;
       border-radius: 10px;
@@ -279,35 +290,47 @@
     .modal-header {
       background: #9c6632;
       border-bottom: 3px solid #3d220c;
-      padding: 6px 8px;
+      padding: 7px 8px;
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 4px;
+      gap: 6px;
       flex-wrap: wrap;
     }
     .modal-title {
       font-weight: 900;
-      font-size: 15px;
+      font-size: 14px;
       color: #fff3d1;
       text-shadow: 2px 2px 0 #3b2009;
     }
     .nav-pills {
       display: flex;
-      gap: 4px;
+      gap: 5px;
       align-items: center;
       flex-wrap: wrap;
+    }
+    .nav-tab-btn {
+      background: #8f5a2b;
+      border: 2px solid #3d220c;
+      color: #fff3d1;
+      font-weight: 900;
+      font-size: 11.5px;
+      height: 30px;
+      padding: 0 8px;
+      border-radius: 5px;
+      cursor: pointer;
     }
     .close-btn {
       background: #d94b38;
       border: 2px solid #3d220c;
       color: #fff;
       font-weight: 900;
-      min-width: 26px;
-      height: 26px;
+      min-width: 30px;
+      height: 30px;
       padding: 0 6px;
       border-radius: 5px;
       cursor: pointer;
+      font-size: 13px;
     }
     .modal-body {
       padding: 9px;
@@ -332,7 +355,7 @@
       border: 2px solid #3d220c;
       color: #fff;
       font-weight: 900;
-      padding: 4px 10px;
+      padding: 5px 11px;
       border-radius: 5px;
       cursor: pointer;
       font-size: 12px;
@@ -353,6 +376,7 @@
     }
     .inv-cell {
       aspect-ratio: 1 / 1;
+      min-height: 42px;
       background: #b58043;
       border: 2px solid #593515;
       border-radius: 5px;
@@ -388,7 +412,7 @@
     }
     .rs-gear-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(46px, 52px));
+      grid-template-columns: repeat(3, minmax(48px, 54px));
       gap: 5px;
       justify-content: center;
       background: #7c5128;
@@ -465,8 +489,8 @@
       gap: 6px;
     }
     .mini-btn {
-      width: 24px;
-      height: 24px;
+      width: 28px;
+      height: 28px;
       font-weight: 900;
       border: 2px solid #3d220c;
       background: #e6b46a;
@@ -476,7 +500,7 @@
     .action-row { display: flex; gap: 8px; margin-top: 10px; }
     .btn-reset {
       flex: 1;
-      padding: 7px;
+      padding: 8px;
       font-weight: 900;
       background: #e06d3b;
       border: 2px solid #3d220c;
@@ -486,7 +510,7 @@
     }
     .btn-apply {
       flex: 1;
-      padding: 7px;
+      padding: 8px;
       font-weight: 900;
       background: #5cb85c;
       border: 2px solid #244724;
@@ -507,7 +531,7 @@
       background: #c59152;
       border: 2px solid #5e3917;
       border-radius: 7px;
-      padding: 7px;
+      padding: 8px;
       cursor: pointer;
     }
     .skill-tile.active-skill {
@@ -550,11 +574,16 @@
     .map-stage {
       position: relative;
       width: 100%;
-      height: 250px;
+      height: 210px;
       overflow: hidden;
       border: 3px solid #3d220c;
       border-radius: 6px;
       background: #1d354d;
+    }
+    #world-map-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
     }
     .map-controls {
       position: absolute;
@@ -575,27 +604,31 @@
       border: 2px solid #244718;
       color: #fff;
       font-weight: 900;
-      padding: 4px 9px;
+      padding: 5px 10px;
       border-radius: 6px;
       cursor: pointer;
       font-size: 11px;
       white-space: nowrap;
     }
     .wp-bar {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 5px;
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
       margin-top: 8px;
+    }
+    @media (min-width: 560px) {
+      .wp-bar { grid-template-columns: repeat(3, 1fr); }
     }
     .wp-btn {
       background: #8f5a2b;
       border: 2px solid #3d220c;
       color: #fff3d1;
       font-weight: 900;
-      font-size: 11px;
-      padding: 5px 8px;
-      border-radius: 5px;
+      font-size: 11.5px;
+      padding: 7px 8px;
+      border-radius: 6px;
       cursor: pointer;
+      text-align: center;
     }
     .wp-btn:active { transform: translateY(1px); }
   </style>
@@ -606,12 +639,12 @@
 
     <div class="zone-banner" id="zone-banner">
       <div id="zone-name">Brightleaf Town</div>
-      <div class="zone-sub" id="zone-coords">2600, 3200</div>
+      <div class="zone-sub" id="zone-coords">2600, 6400</div>
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: Full Curse of Aros overworld loaded!</div>
-      <div class="chat-line combat">WavyJaVy: Open 🗺️ to view biomes or fast-travel</div>
+      <div class="chat-line sys">Stovey: Mobile view tuned!</div>
+      <div class="chat-line combat">WavyJaVy: Tap 🗺️ for regions & travel</div>
     </div>
 
     <div class="side-badge" id="event-badge" title="Save Progress">
@@ -642,9 +675,9 @@
         <div class="modal-header">
           <span class="modal-title" id="modal-title">Inventory</span>
           <div class="nav-pills">
-            <button class="close-btn" style="background:#8f5a2b; font-size:11px;" id="switch-stats">Stats</button>
-            <button class="close-btn" style="background:#8f5a2b; font-size:11px;" id="switch-skills">Skills</button>
-            <button class="close-btn" style="background:#8f5a2b; font-size:11px;" id="switch-dex">Dex</button>
+            <button class="nav-tab-btn" id="switch-stats">Stats</button>
+            <button class="nav-tab-btn" id="switch-skills">Skills</button>
+            <button class="nav-tab-btn" id="switch-dex">Dex</button>
             <button class="close-btn" id="close-modal">✕</button>
           </div>
         </div>
@@ -661,13 +694,12 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v6";
+    const SAVE_KEY = "curseidle_save_v7";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
     const WORLD_SIZE = 12000;
 
-    // 6-Region Curse of Aros Overworld (12,000 x 12,000)
     const REGIONS = [
       { id: "deepwoods", name: "Verdant Deepwoods", x: 600, y: 600, w: 4600, h: 4600, ground: "#4c7a34", edge: "#2d4d1d", speckle: "#3b6327", levelRange: "Lv 15–55" },
       { id: "wintermist", name: "Wintermist Peaks", x: 5200, y: 600, w: 6200, h: 4600, ground: "#cfe0ed", edge: "#8aa5bd", speckle: "#b3cada", levelRange: "Lv 95–130" },
@@ -687,13 +719,9 @@
     ];
 
     const ROADS = [
-      // Main East-West Highway across Brightleaf -> Shadowdune -> Ashfall
       { x: 1400, y: 6340, w: 8800, h: 130 },
-      // North-South Road from Deepwoods -> Brightleaf Spawn -> Aros Docks
       { x: 2540, y: 1800, w: 130, h: 8600 },
-      // Eastern North-South Road from Wintermist -> Shadowdune -> Aros Coast
       { x: 6640, y: 2200, w: 130, h: 8200 },
-      // Northern East-West Road linking Deepwoods -> Wintermist
       { x: 2540, y: 2740, w: 6200, h: 130 }
     ];
 
@@ -735,8 +763,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: Full 12,000x12,000 Curse of Aros world!" },
-        { cls: "combat", text: "WavyJaVy: Open 🗺️ for regions & fast-travel" }
+        { cls: "sys", text: "Stovey: Mobile view tuned!" },
+        { cls: "combat", text: "WavyJaVy: Tap 🗺️ for regions & travel" }
       ],
       activeModal: null,
       statTab: "fortification",
@@ -790,43 +818,33 @@
         { icon: "👻", unlocked: false }, { icon: "🦴", unlocked: false }, { icon: "👑", unlocked: false }
       ],
       mobs: [
-        // Brightleaf Meadows (Starter & Mid)
         { id: "c1", name: "Chicken", lv: 1, x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
         { id: "c2", name: "Chicken", lv: 1, x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
         { id: "f1", name: "Forest Fiend", lv: 53, x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
         { id: "f2", name: "Forest Fiend", lv: 53, x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, kind: "fiend" },
         { id: "f3", name: "Forest Fiend", lv: 53, x: 3180, y: 6290, homeX: 3180, homeY: 6290, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🪵", respawnAt: 0, kind: "fiend" },
-        // Verdant Deepwoods
         { id: "w1", name: "Timber Wolf", lv: 35, x: 2820, y: 2620, homeX: 2820, homeY: 2620, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, kind: "wolf" },
         { id: "w2", name: "Timber Wolf", lv: 35, x: 2960, y: 2710, homeX: 2960, homeY: 2710, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, kind: "wolf" },
-        // Shadowdune Desert
         { id: "sc1", name: "Sand Scorpion", lv: 72, x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 980, maxHp: 980, atk: 34, gold: 115, xp: 1850, dropIcon: "🧪", respawnAt: 0, kind: "scorpion" },
         { id: "sc2", name: "Shadow Stalker", lv: 88, x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
-        // Wintermist Peaks
         { id: "fw1", name: "Frost Wyvern", lv: 110, x: 8220, y: 2820, homeX: 8220, homeY: 2820, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, kind: "wyvern" },
         { id: "fw2", name: "Frost Wyvern", lv: 110, x: 8420, y: 2960, homeX: 8420, homeY: 2960, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💎", respawnAt: 0, kind: "wyvern" },
-        // Ashfall Wasteland
         { id: "g1", name: "Ancient Golem", lv: 125, x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" },
         { id: "dl1", name: "Demon Lord", lv: 165, x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 3800, maxHp: 3800, atk: 92, gold: 540, xp: 8800, dropIcon: "🗡️", respawnAt: 0, kind: "demon" },
-        // Aros Coast
         { id: "cr1", name: "King Crab", lv: 95, x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, kind: "crab" }
       ],
       props: [
-        // Brightleaf & Deepwoods Trees
         { x: 2120, y: 6080, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
         { x: 2020, y: 6540, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
         { x: 2420, y: 2450, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
         { x: 2320, y: 2680, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
         { x: 3180, y: 2480, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 220, depletedUntil: 0 },
-        // Rune Essence Shrines (Deepwoods & Brightleaf)
         { x: 2740, y: 6160, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
         { x: 2810, y: 6190, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
         { x: 2620, y: 2520, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 240, depletedUntil: 0 },
-        // Rune Ore Rocks (Wintermist & Ashfall)
         { x: 7940, y: 2740, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
         { x: 8040, y: 2790, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
         { x: 9520, y: 6940, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 310, depletedUntil: 0 },
-        // Aros Docks Fishing Spots
         { x: 5120, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
         { x: 5260, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 210, depletedUntil: 0 }
       ]
@@ -1143,7 +1161,6 @@
         ctx.lineWidth = 8;
         ctx.strokeRect(r.x, r.y, r.w, r.h);
 
-        // Lightweight deterministic ground texture inside camera view
         const minGX = Math.max(r.x + 60, Math.floor((game.camera.x - 800) / 140) * 140);
         const maxGX = Math.min(r.x + r.w - 60, Math.ceil((game.camera.x + 800) / 140) * 140);
         const minGY = Math.max(r.y + 60, Math.floor((game.camera.y - 800) / 140) * 140);
@@ -1157,7 +1174,6 @@
         }
       }
 
-      // Dirt Roads connecting all zones
       for (const rd of ROADS) {
         ctx.fillStyle = "#b87a46";
         ctx.fillRect(rd.x, rd.y, rd.w, rd.h);
@@ -1166,7 +1182,6 @@
         ctx.strokeRect(rd.x, rd.y, rd.w, rd.h);
       }
 
-      // Brightleaf Spawn Plaza & Bank Chest landmark (2600, 6400)
       drawPixelRect(2470, 6280, 260, 220, "#9c8d7a", "#3d3326", 4);
       drawPixelRect(2565, 6310, 70, 38, "#c78b36", "#3d220c", 3);
       ctx.font = "bold 12px monospace";
@@ -1848,7 +1863,7 @@
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
             </div>
-            <canvas id="world-map-canvas" width="660" height="250"></canvas>
+            <canvas id="world-map-canvas" width="660" height="210"></canvas>
           </div>
           <div class="wp-bar">
             ${WAYPOINTS.map((wp, idx) => `<button class="wp-btn" data-wp="${idx}">${wp.name}</button>`).join("")}
@@ -1857,7 +1872,7 @@
         const mCanvas = document.getElementById("world-map-canvas");
         const mCtx = mCanvas.getContext("2d");
         const sx = 660 / WORLD_SIZE;
-        const sy = 250 / WORLD_SIZE;
+        const sy = 210 / WORLD_SIZE;
 
         mCtx.save();
         mCtx.translate(game.mapPan.x, game.mapPan.y);
@@ -1878,17 +1893,17 @@
 
         mCtx.font = "bold 10px monospace";
         mCtx.fillStyle = "#fff";
-        mCtx.fillText("Deepwoods", 75, 58);
+        mCtx.fillText("Deepwoods", 70, 50);
         mCtx.fillStyle = "#162636";
-        mCtx.fillText("Wintermist", 370, 58);
+        mCtx.fillText("Wintermist", 370, 50);
         mCtx.fillStyle = "#fff";
-        mCtx.fillText("Brightleaf", 75, 145);
+        mCtx.fillText("Brightleaf", 70, 122);
         mCtx.fillStyle = "#3b280b";
-        mCtx.fillText("Shadowdune", 315, 145);
+        mCtx.fillText("Shadowdune", 315, 122);
         mCtx.fillStyle = "#ff9e9e";
-        mCtx.fillText("Ashfall", 495, 145);
+        mCtx.fillText("Ashfall", 495, 122);
         mCtx.fillStyle = "#2b210e";
-        mCtx.fillText("Aros Coast & Docks", 250, 212);
+        mCtx.fillText("Aros Coast & Docks", 250, 178);
 
         if (game.showMapMarkers) {
           mCtx.font = "14px sans-serif";
