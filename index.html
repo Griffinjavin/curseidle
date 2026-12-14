@@ -36,11 +36,31 @@
       touch-action: none;
     }
 
+    .zone-banner {
+      position: absolute;
+      top: max(8px, env(safe-area-inset-top));
+      right: 10px;
+      background: rgba(42, 24, 10, 0.85);
+      border: 2px solid #8a562b;
+      border-radius: 6px;
+      padding: 4px 8px;
+      font-size: 11px;
+      font-weight: 900;
+      color: #ffe07d;
+      z-index: 12;
+      pointer-events: none;
+      text-align: right;
+    }
+    .zone-sub {
+      font-size: 9.5px;
+      color: #b7f78a;
+    }
+
     .chat-feed {
       position: absolute;
       left: 10px;
       top: max(8px, env(safe-area-inset-top));
-      max-width: min(320px, calc(100vw - 82px));
+      max-width: min(300px, calc(100vw - 145px));
       font-size: 11px;
       font-weight: 900;
       line-height: 1.35;
@@ -54,7 +74,7 @@
     .side-badge {
       position: absolute;
       right: 10px;
-      top: 32%;
+      top: 34%;
       transform: translateY(-50%);
       background: #c78b36;
       border: 3px solid #4a2c12;
@@ -70,7 +90,7 @@
     }
     .side-badge .lamp { font-size: 20px; }
     .side-badge .count {
-      font-size: 12px;
+      font-size: 11px;
       font-weight: 900;
       color: #fff4d2;
       text-shadow: 1px 1px 0 #3b2009;
@@ -347,9 +367,7 @@
       border-color: #ffe07d;
       box-shadow: inset 0 0 0 1px rgba(255, 224, 125, 0.55);
     }
-    .inv-cell.equippable:active {
-      transform: scale(0.96);
-    }
+    .inv-cell.equippable:active { transform: scale(0.96); }
     .inv-cell .cnt {
       position: absolute;
       right: 2px;
@@ -532,11 +550,11 @@
     .map-stage {
       position: relative;
       width: 100%;
-      height: 290px;
+      height: 250px;
       overflow: hidden;
       border: 3px solid #3d220c;
       border-radius: 6px;
-      background: #223548;
+      background: #1d354d;
     }
     .map-controls {
       position: absolute;
@@ -563,20 +581,42 @@
       font-size: 11px;
       white-space: nowrap;
     }
+    .wp-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-top: 8px;
+    }
+    .wp-btn {
+      background: #8f5a2b;
+      border: 2px solid #3d220c;
+      color: #fff3d1;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 5px 8px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .wp-btn:active { transform: translateY(1px); }
   </style>
 </head>
 <body>
   <div id="game-wrap">
     <canvas id="world"></canvas>
 
-    <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: Full 5400x5400 map loaded!</div>
-      <div class="chat-line combat">WavyJaVy: Tap gear in bag to equip</div>
+    <div class="zone-banner" id="zone-banner">
+      <div id="zone-name">Brightleaf Town</div>
+      <div class="zone-sub" id="zone-coords">2600, 3200</div>
     </div>
 
-    <div class="side-badge" id="event-badge" title="Save / Daily Rewards">
+    <div class="chat-feed" id="chat-feed">
+      <div class="chat-line sys">Stovey: Full Curse of Aros overworld loaded!</div>
+      <div class="chat-line combat">WavyJaVy: Open 🗺️ to view biomes or fast-travel</div>
+    </div>
+
+    <div class="side-badge" id="event-badge" title="Save Progress">
       <span class="lamp">🪔</span>
-      <span class="count" id="badge-count">0</span>
+      <span class="count" id="badge-count">SAVE</span>
     </div>
 
     <div class="pickup-btn" id="pickup-btn" title="Pick up ground drop">🧪</div>
@@ -621,14 +661,41 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v5";
+    const SAVE_KEY = "curseidle_save_v6";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
-    const WORLD_SIZE = 5400;
-    const PLAY_MIN = 360;
-    const PLAY_MAX = 5040;
-    const PLAY_SPAN = PLAY_MAX - PLAY_MIN; // 4680
+    const WORLD_SIZE = 12000;
+
+    // 6-Region Curse of Aros Overworld (12,000 x 12,000)
+    const REGIONS = [
+      { id: "deepwoods", name: "Verdant Deepwoods", x: 600, y: 600, w: 4600, h: 4600, ground: "#4c7a34", edge: "#2d4d1d", speckle: "#3b6327", levelRange: "Lv 15–55" },
+      { id: "wintermist", name: "Wintermist Peaks", x: 5200, y: 600, w: 6200, h: 4600, ground: "#cfe0ed", edge: "#8aa5bd", speckle: "#b3cada", levelRange: "Lv 95–130" },
+      { id: "brightleaf", name: "Brightleaf Meadows", x: 600, y: 5200, w: 4600, h: 4200, ground: "#699c43", edge: "#3f6325", speckle: "#558235", levelRange: "Lv 1–53" },
+      { id: "shadowdune", name: "Shadowdune Desert", x: 5200, y: 5200, w: 3200, h: 4200, ground: "#d6b063", edge: "#9c7b38", speckle: "#bd964b", levelRange: "Lv 65–95" },
+      { id: "ashfall", name: "Ashfall Wasteland", x: 8400, y: 5200, w: 3000, h: 4200, ground: "#4a3b3b", edge: "#291e1e", speckle: "#634646", levelRange: "Lv 120–175" },
+      { id: "aros_coast", name: "Aros Coast & Docks", x: 600, y: 9400, w: 10800, h: 1600, ground: "#c9b37d", edge: "#8c7a4f", speckle: "#b09964", levelRange: "Fishing & Sea" }
+    ];
+
+    const WAYPOINTS = [
+      { name: "🏠 Brightleaf Spawn", x: 2600, y: 6400 },
+      { name: "🌲 Deepwoods", x: 2800, y: 2800 },
+      { name: "🏜️ Shadowdune", x: 6700, y: 7100 },
+      { name: "❄️ Wintermist", x: 8100, y: 2900 },
+      { name: "🌋 Ashfall", x: 9800, y: 7200 },
+      { name: "⛵ Aros Docks", x: 5200, y: 10150 }
+    ];
+
+    const ROADS = [
+      // Main East-West Highway across Brightleaf -> Shadowdune -> Ashfall
+      { x: 1400, y: 6340, w: 8800, h: 130 },
+      // North-South Road from Deepwoods -> Brightleaf Spawn -> Aros Docks
+      { x: 2540, y: 1800, w: 130, h: 8600 },
+      // Eastern North-South Road from Wintermist -> Shadowdune -> Aros Coast
+      { x: 6640, y: 2200, w: 130, h: 8200 },
+      // Northern East-West Road linking Deepwoods -> Wintermist
+      { x: 2540, y: 2740, w: 6200, h: 130 }
+    ];
 
     const GEAR_CATALOG = {
       "⚔️": { slot: "weapon", name: "Aros Blade", str: 24, acc: 12, def: 0, hp: 0 },
@@ -661,15 +728,15 @@
       mobAttackTimer: 0,
       regenTimer: 0,
       autoSaveTimer: 0,
-      player: { x: 2700, y: 2700, speed: 340, walkPhase: 0 },
-      pet: { name: "Stovey", pct: 46, x: 2660, y: 2716, walkPhase: 0 },
-      camera: { x: 2700, y: 2700, zoom: 1.05 },
+      player: { x: 2600, y: 6400, speed: 380, walkPhase: 0 },
+      pet: { name: "Stovey", pct: 46, x: 2562, y: 6416, walkPhase: 0 },
+      camera: { x: 2600, y: 6400, zoom: 1.05 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: Full 5400x5400 map loaded!" },
-        { cls: "combat", text: "WavyJaVy: Tap gear in bag to equip" }
+        { cls: "sys", text: "Stovey: Full 12,000x12,000 Curse of Aros world!" },
+        { cls: "combat", text: "WavyJaVy: Open 🗺️ for regions & fast-travel" }
       ],
       activeModal: null,
       statTab: "fortification",
@@ -718,47 +785,82 @@
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
         { icon: "🐉", unlocked: true }, { icon: "🦀", unlocked: true }, { icon: "🐟", unlocked: true },
         { icon: "🔮", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "💠", unlocked: true },
-        { icon: "🐺", unlocked: true }, { icon: "🗿", unlocked: true }, { icon: "🦴", unlocked: false },
-        { icon: "🦂", unlocked: false }, { icon: "👻", unlocked: false }, { icon: "🕷️", unlocked: false },
-        { icon: "🔥", unlocked: false }, { icon: "❄️", unlocked: false }, { icon: "👑", unlocked: false }
+        { icon: "🐺", unlocked: true }, { icon: "🗿", unlocked: true }, { icon: "🦂", unlocked: true },
+        { icon: "❄️", unlocked: true }, { icon: "🔥", unlocked: true }, { icon: "🕷️", unlocked: false },
+        { icon: "👻", unlocked: false }, { icon: "🦴", unlocked: false }, { icon: "👑", unlocked: false }
       ],
       mobs: [
-        { id: "c1", name: "Chicken", lv: 1, x: 2420, y: 2460, homeX: 2420, homeY: 2460, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
-        { id: "f1", name: "Forest Fiend", lv: 53, x: 2740, y: 2680, homeX: 2740, homeY: 2680, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
-        { id: "f2", name: "Forest Fiend", lv: 53, x: 2790, y: 2720, homeX: 2790, homeY: 2720, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, kind: "fiend" },
-        { id: "s1", name: "Shadow Stalker", lv: 88, x: 3250, y: 2350, homeX: 3250, homeY: 2350, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
-        { id: "s2", name: "Shadow Stalker", lv: 88, x: 3320, y: 2410, homeX: 3320, homeY: 2410, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
-        { id: "g1", name: "Ancient Golem", lv: 125, x: 3680, y: 3180, homeX: 3680, homeY: 3180, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" },
-        { id: "g2", name: "Ancient Golem", lv: 125, x: 1850, y: 3420, homeX: 1850, homeY: 3420, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" }
+        // Brightleaf Meadows (Starter & Mid)
+        { id: "c1", name: "Chicken", lv: 1, x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
+        { id: "c2", name: "Chicken", lv: 1, x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, kind: "chicken" },
+        { id: "f1", name: "Forest Fiend", lv: 53, x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, kind: "fiend" },
+        { id: "f2", name: "Forest Fiend", lv: 53, x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "📜", respawnAt: 0, kind: "fiend" },
+        { id: "f3", name: "Forest Fiend", lv: 53, x: 3180, y: 6290, homeX: 3180, homeY: 6290, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🪵", respawnAt: 0, kind: "fiend" },
+        // Verdant Deepwoods
+        { id: "w1", name: "Timber Wolf", lv: 35, x: 2820, y: 2620, homeX: 2820, homeY: 2620, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, kind: "wolf" },
+        { id: "w2", name: "Timber Wolf", lv: 35, x: 2960, y: 2710, homeX: 2960, homeY: 2710, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, kind: "wolf" },
+        // Shadowdune Desert
+        { id: "sc1", name: "Sand Scorpion", lv: 72, x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 980, maxHp: 980, atk: 34, gold: 115, xp: 1850, dropIcon: "🧪", respawnAt: 0, kind: "scorpion" },
+        { id: "sc2", name: "Shadow Stalker", lv: 88, x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 1250, maxHp: 1250, atk: 42, gold: 145, xp: 2450, dropIcon: "💠", respawnAt: 0, kind: "stalker" },
+        // Wintermist Peaks
+        { id: "fw1", name: "Frost Wyvern", lv: 110, x: 8220, y: 2820, homeX: 8220, homeY: 2820, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, kind: "wyvern" },
+        { id: "fw2", name: "Frost Wyvern", lv: 110, x: 8420, y: 2960, homeX: 8420, homeY: 2960, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💎", respawnAt: 0, kind: "wyvern" },
+        // Ashfall Wasteland
+        { id: "g1", name: "Ancient Golem", lv: 125, x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 2400, maxHp: 2400, atk: 68, gold: 320, xp: 5200, dropIcon: "🔮", respawnAt: 0, kind: "golem" },
+        { id: "dl1", name: "Demon Lord", lv: 165, x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 3800, maxHp: 3800, atk: 92, gold: 540, xp: 8800, dropIcon: "🗡️", respawnAt: 0, kind: "demon" },
+        // Aros Coast
+        { id: "cr1", name: "King Crab", lv: 95, x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, kind: "crab" }
       ],
       props: [
-        { x: 2260, y: 2320, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 2150, y: 2540, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
-        { x: 2340, y: 2890, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 3120, y: 2180, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
-        { x: 3460, y: 2740, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
-        { x: 1620, y: 1980, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 220, depletedUntil: 0 },
-        { x: 2560, y: 2360, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 2630, y: 2410, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 3820, y: 2560, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 240, depletedUntil: 0 },
-        { x: 3540, y: 3480, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
-        { x: 1740, y: 2980, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 }
+        // Brightleaf & Deepwoods Trees
+        { x: 2120, y: 6080, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 2020, y: 6540, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
+        { x: 2420, y: 2450, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 160, depletedUntil: 0 },
+        { x: 2320, y: 2680, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 200, depletedUntil: 0 },
+        { x: 3180, y: 2480, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 220, depletedUntil: 0 },
+        // Rune Essence Shrines (Deepwoods & Brightleaf)
+        { x: 2740, y: 6160, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
+        { x: 2810, y: 6190, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
+        { x: 2620, y: 2520, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 240, depletedUntil: 0 },
+        // Rune Ore Rocks (Wintermist & Ashfall)
+        { x: 7940, y: 2740, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
+        { x: 8040, y: 2790, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
+        { x: 9520, y: 6940, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 310, depletedUntil: 0 },
+        // Aros Docks Fishing Spots
+        { x: 5120, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
+        { x: 5260, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 210, depletedUntil: 0 }
       ]
     };
-
-    const GROUND_SPECKLES = Array.from({ length: 180 }, (_, idx) => {
-      const gx = PLAY_MIN + 80 + ((idx * 397) % (PLAY_SPAN - 160));
-      const gy = PLAY_MIN + 80 + ((idx * 613) % (PLAY_SPAN - 160));
-      const colors = ["#9e6334", "#c78952", "#965d30", "#c98b54"];
-      return [gx, gy, colors[idx % colors.length]];
-    });
 
     const skillDomMap = new Map();
     let skillsListEl = null;
 
+    function getCurrentRegion() {
+      for (const r of REGIONS) {
+        if (game.player.x >= r.x && game.player.x <= r.x + r.w && game.player.y >= r.y && game.player.y <= r.y + r.h) {
+          return r;
+        }
+      }
+      return { name: "Aros Sea", levelRange: "Open Water" };
+    }
+
     function clampPlayerToWorld() {
-      game.player.x = Math.max(PLAY_MIN + 24, Math.min(PLAY_MAX - 24, game.player.x));
-      game.player.y = Math.max(PLAY_MIN + 24, Math.min(PLAY_MAX - 24, game.player.y));
+      game.player.x = Math.max(624, Math.min(11376, game.player.x));
+      game.player.y = Math.max(624, Math.min(10976, game.player.y));
+    }
+
+    function teleportTo(x, y, label) {
+      game.player.x = x;
+      game.player.y = y;
+      clampPlayerToWorld();
+      game.camera.x = game.player.x;
+      game.camera.y = game.player.y;
+      game.pet.x = game.player.x - 36;
+      game.pet.y = game.player.y + 14;
+      syncPickupButton();
+      saveGame(false);
+      pushLog("sys", `Teleported to ${label}`);
+      spawnFloat(game.player.x, game.player.y - 72, label, "#7be0ff", 14);
     }
 
     function getGearBonusTotals() {
@@ -1033,23 +1135,44 @@
       }
     }
 
-    function drawGroundDetails() {
-      for (const [sx, sy, col] of GROUND_SPECKLES) {
-        px(sx, sy, 6, 4, col);
-        px(sx + 10, sy + 6, 4, 3, col);
+    function drawTerrainAndRoads() {
+      for (const r of REGIONS) {
+        ctx.fillStyle = r.ground;
+        ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.strokeStyle = r.edge;
+        ctx.lineWidth = 8;
+        ctx.strokeRect(r.x, r.y, r.w, r.h);
+
+        // Lightweight deterministic ground texture inside camera view
+        const minGX = Math.max(r.x + 60, Math.floor((game.camera.x - 800) / 140) * 140);
+        const maxGX = Math.min(r.x + r.w - 60, Math.ceil((game.camera.x + 800) / 140) * 140);
+        const minGY = Math.max(r.y + 60, Math.floor((game.camera.y - 800) / 140) * 140);
+        const maxGY = Math.min(r.y + r.h - 60, Math.ceil((game.camera.y + 800) / 140) * 140);
+        for (let gx = minGX; gx <= maxGX; gx += 140) {
+          for (let gy = minGY; gy <= maxGY; gy += 140) {
+            if (((gx + gy) / 140) % 2 === 0) {
+              px(gx, gy, 7, 5, r.speckle);
+            }
+          }
+        }
       }
-      ctx.strokeStyle = "rgba(120, 72, 34, 0.35)";
-      ctx.lineWidth = 4;
-      for (let g = PLAY_MIN + 780; g < PLAY_MAX; g += 780) {
-        ctx.beginPath();
-        ctx.moveTo(g, PLAY_MIN);
-        ctx.lineTo(g, PLAY_MAX);
-        ctx.stroke();
-        ctx.beginPath();
-        ctx.moveTo(PLAY_MIN, g);
-        ctx.lineTo(PLAY_MAX, g);
-        ctx.stroke();
+
+      // Dirt Roads connecting all zones
+      for (const rd of ROADS) {
+        ctx.fillStyle = "#b87a46";
+        ctx.fillRect(rd.x, rd.y, rd.w, rd.h);
+        ctx.strokeStyle = "#8a562b";
+        ctx.lineWidth = 4;
+        ctx.strokeRect(rd.x, rd.y, rd.w, rd.h);
       }
+
+      // Brightleaf Spawn Plaza & Bank Chest landmark (2600, 6400)
+      drawPixelRect(2470, 6280, 260, 220, "#9c8d7a", "#3d3326", 4);
+      drawPixelRect(2565, 6310, 70, 38, "#c78b36", "#3d220c", 3);
+      ctx.font = "bold 12px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#fff3d1";
+      ctx.fillText("BANK & SPAWN", 2600, 6300);
     }
 
     function drawTree(x, y, kind, depleted) {
@@ -1091,7 +1214,14 @@
       }
     }
 
-    function drawRock(x, y, kind, depleted) {
+    function drawNode(x, y, kind, depleted) {
+      if (kind === "fish_spot") {
+        drawPixelRect(x - 20, y - 10, 40, 20, "#2499c7", "#144b63", 2);
+        ctx.font = "16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText("🐟", x, y + 5);
+        return;
+      }
       px(x - 18, y - 3, 36, 7, "rgba(0,0,0,0.28)");
       if (depleted) {
         ctx.font = "bold 10px monospace";
@@ -1146,9 +1276,14 @@
         px(m.x + 3, m.y - 25 + bob, 10, 10, "#ffffff", "#1c1610", 2);
         px(m.x + 5, m.y - 29 + bob, 6, 4, "#d93829");
         px(m.x + 13, m.y - 21 + bob, 4, 3, "#f0a52b");
-      } else if (m.kind === "stalker" || m.kind === "golem") {
-        const bodyFill = m.kind === "golem" ? "#6d7885" : "#4b3869";
-        const hiFill = m.kind === "golem" ? "#9aa7b5" : "#7c5da8";
+      } else if (m.kind === "stalker" || m.kind === "golem" || m.kind === "demon" || m.kind === "wyvern") {
+        const palettes = {
+          golem: ["#6d7885", "#9aa7b5"],
+          stalker: ["#4b3869", "#7c5da8"],
+          demon: ["#8c2323", "#c93b3b"],
+          wyvern: ["#4c8ab5", "#86c5f0"]
+        };
+        const [bodyFill, hiFill] = palettes[m.kind] || ["#4b3869", "#7c5da8"];
         px(m.x - 18, m.y - 3, 36, 7, "rgba(0,0,0,0.34)");
         drawPixelRect(m.x - 16, m.y - 34 + bob, 32, 26, bodyFill, "#14101c", 2);
         px(m.x - 10, m.y - 29 + bob, 20, 12, hiFill);
@@ -1222,32 +1357,31 @@
 
     function drawWorld(now) {
       ctx.save();
-      ctx.fillStyle = "#2499c7";
+      ctx.fillStyle = "#1d6f96";
       ctx.fillRect(0, 0, canvas.width, canvas.height);
 
       ctx.translate(canvas.width / 2, canvas.height / 2);
       ctx.scale(game.camera.zoom, game.camera.zoom);
       ctx.translate(-game.camera.x, -game.camera.y);
 
-      ctx.fillStyle = "#b87a46";
-      ctx.fillRect(PLAY_MIN, PLAY_MIN, PLAY_SPAN, PLAY_SPAN);
-      ctx.strokeStyle = "#8a562b";
-      ctx.lineWidth = 8;
-      ctx.strokeRect(PLAY_MIN, PLAY_MIN, PLAY_SPAN, PLAY_SPAN);
-
-      drawGroundDetails();
+      drawTerrainAndRoads();
       drawGroundDrops(now);
 
+      const viewR = 950;
       const items = [
-        ...game.props.map((pr) => {
-          const dep = pr.depletedUntil > now;
-          const isRock = pr.kind === "essence" || pr.kind === "rune_rock";
-          return {
-            y: pr.y,
-            draw: () => (isRock ? drawRock(pr.x, pr.y, pr.kind, dep) : drawTree(pr.x, pr.y, pr.kind, dep))
-          };
-        }),
-        ...game.mobs.map((m) => ({ y: m.y, draw: () => drawMob(m, now) })),
+        ...game.props
+          .filter((pr) => Math.abs(pr.x - game.camera.x) < viewR && Math.abs(pr.y - game.camera.y) < viewR)
+          .map((pr) => {
+            const dep = pr.depletedUntil > now;
+            const isTree = pr.kind === "pine" || pr.kind === "oak";
+            return {
+              y: pr.y,
+              draw: () => (isTree ? drawTree(pr.x, pr.y, pr.kind, dep) : drawNode(pr.x, pr.y, pr.kind, dep))
+            };
+          }),
+        ...game.mobs
+          .filter((m) => Math.abs(m.x - game.camera.x) < viewR && Math.abs(m.y - game.camera.y) < viewR)
+          .map((m) => ({ y: m.y, draw: () => drawMob(m, now) })),
         { y: game.pet.y, draw: () => drawPet(game.pet) },
         { y: game.player.y, draw: () => drawPlayer(game.player) }
       ].sort((a, b) => a.y - b.y);
@@ -1319,9 +1453,21 @@
       const eff = getEffectiveStats();
 
       if (game.mode === "fishing") {
-        addInventoryItem("🐟", 1);
-        grantSkillXp("fishing", 150);
-        spawnFloat(p.x, p.y - 72, "+1 Fish (+150 XP)", "#7be0ff", 13);
+        let closestFish = null;
+        let bestFishDist = GATHER_RADIUS + 40;
+        for (const pr of game.props) {
+          if (pr.skill !== "fishing") continue;
+          const d = Math.hypot(pr.x - p.x, pr.y - p.y);
+          if (d < bestFishDist) {
+            bestFishDist = d;
+            closestFish = pr;
+          }
+        }
+        const caughtIcon = closestFish ? closestFish.itemIcon : "🐟";
+        const xpGain = closestFish ? closestFish.xpGain : 150;
+        addInventoryItem(caughtIcon, 1);
+        grantSkillXp("fishing", xpGain);
+        spawnFloat(p.x, p.y - 72, `+1 ${caughtIcon} (+${xpGain} XP)`, "#7be0ff", 13);
         updateHud();
         return;
       }
@@ -1441,12 +1587,19 @@
       game.joy.dy = 0;
     });
 
+    function updateZoneBanner() {
+      const reg = getCurrentRegion();
+      document.getElementById("zone-name").textContent = reg.name;
+      document.getElementById("zone-coords").textContent = `${Math.round(game.player.x)}, ${Math.round(game.player.y)}`;
+    }
+
     function updateHud() {
       document.getElementById("hp-text").textContent = `Health: ${game.hp} / ${game.maxHp}`;
       document.getElementById("hp-fill").style.width = `${Math.min(100, (game.hp / game.maxHp) * 100)}%`;
       document.getElementById("lv-pill").textContent = `Lv ${game.level}`;
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
+      updateZoneBanner();
 
       const hb = document.getElementById("hotbar");
       hb.innerHTML = "";
@@ -1687,7 +1840,7 @@
           </div>
         `;
       } else if (game.activeModal === "map") {
-        modalTitle.textContent = "World Map (5400x5400)";
+        modalTitle.textContent = "Aros World Map (12,000x12,000)";
         modalBody.innerHTML = `
           <div class="map-stage" id="map-stage">
             <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Hide markers" : "Show markers"}</button>
@@ -1695,40 +1848,64 @@
               <button class="mini-btn" id="map-zoom-in">+</button>
               <button class="mini-btn" id="map-zoom-out">-</button>
             </div>
-            <canvas id="world-map-canvas" width="660" height="290"></canvas>
+            <canvas id="world-map-canvas" width="660" height="250"></canvas>
+          </div>
+          <div class="wp-bar">
+            ${WAYPOINTS.map((wp, idx) => `<button class="wp-btn" data-wp="${idx}">${wp.name}</button>`).join("")}
           </div>
         `;
         const mCanvas = document.getElementById("world-map-canvas");
         const mCtx = mCanvas.getContext("2d");
+        const sx = 660 / WORLD_SIZE;
+        const sy = 250 / WORLD_SIZE;
+
         mCtx.save();
         mCtx.translate(game.mapPan.x, game.mapPan.y);
         mCtx.scale(game.mapZoom, game.mapZoom);
-        mCtx.fillStyle = "#568a3d"; mCtx.fillRect(0, 0, 230, 190);
-        mCtx.fillStyle = "#d9b46c"; mCtx.fillRect(230, 0, 215, 190);
-        mCtx.fillStyle = "#dce8f2"; mCtx.fillRect(445, 0, 215, 190);
-        mCtx.fillStyle = "#2b4d6e"; mCtx.fillRect(0, 190, 660, 100);
-        mCtx.font = "bold 12px monospace";
-        mCtx.fillStyle = "#1b2b14";
-        mCtx.fillText("Verdant Frontier", 38, 50);
-        mCtx.fillStyle = "#4d3812";
-        mCtx.fillText("Shadowdune", 285, 50);
-        mCtx.fillStyle = "#23384d";
-        mCtx.fillText("Wintermist", 495, 50);
-        mCtx.fillStyle = "#b8e3ff";
-        mCtx.fillText("Aros Sea & Dungeons", 235, 222);
+
+        for (const r of REGIONS) {
+          mCtx.fillStyle = r.ground;
+          mCtx.fillRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+          mCtx.strokeStyle = r.edge;
+          mCtx.lineWidth = 1.5;
+          mCtx.strokeRect(r.x * sx, r.y * sy, r.w * sx, r.h * sy);
+        }
+
+        mCtx.fillStyle = "#b87a46";
+        for (const rd of ROADS) {
+          mCtx.fillRect(rd.x * sx, rd.y * sy, Math.max(2, rd.w * sx), Math.max(2, rd.h * sy));
+        }
+
+        mCtx.font = "bold 10px monospace";
+        mCtx.fillStyle = "#fff";
+        mCtx.fillText("Deepwoods", 75, 58);
+        mCtx.fillStyle = "#162636";
+        mCtx.fillText("Wintermist", 370, 58);
+        mCtx.fillStyle = "#fff";
+        mCtx.fillText("Brightleaf", 75, 145);
+        mCtx.fillStyle = "#3b280b";
+        mCtx.fillText("Shadowdune", 315, 145);
+        mCtx.fillStyle = "#ff9e9e";
+        mCtx.fillText("Ashfall", 495, 145);
+        mCtx.fillStyle = "#2b210e";
+        mCtx.fillText("Aros Coast & Docks", 250, 212);
+
         if (game.showMapMarkers) {
-          const pxRatioX = (game.player.x / WORLD_SIZE) * 660;
-          const pxRatioY = (game.player.y / WORLD_SIZE) * 290;
-          const pins = [
-            [85, 95, "🏠"], [165, 130, "⚔️"], [335, 105, "🦂"],
-            [535, 95, "❄️"], [195, 245, "⛵"], [425, 250, "💀"],
-            [pxRatioX, pxRatioY, "🟢"]
-          ];
-          mCtx.font = "18px sans-serif";
-          for (const [mx, my, ic] of pins) mCtx.fillText(ic, mx, my);
+          mCtx.font = "14px sans-serif";
+          for (const wp of WAYPOINTS) {
+            mCtx.fillText(wp.name.split(" ")[0], wp.x * sx - 6, wp.y * sy + 4);
+          }
+          mCtx.fillText("🟢", game.player.x * sx - 6, game.player.y * sy + 4);
         }
         mCtx.restore();
 
+        modalBody.querySelectorAll("[data-wp]").forEach((btn) => {
+          btn.onclick = () => {
+            const wp = WAYPOINTS[Number(btn.dataset.wp)];
+            teleportTo(wp.x, wp.y, wp.name);
+            closeModal();
+          };
+        });
         document.getElementById("map-zoom-in").onclick = () => { game.mapZoom = Math.min(2.5, game.mapZoom + 0.25); renderModal(); };
         document.getElementById("map-zoom-out").onclick = () => { game.mapZoom = Math.max(0.75, game.mapZoom - 0.25); renderModal(); };
         document.getElementById("toggle-markers").onclick = () => { game.showMapMarkers = !game.showMapMarkers; renderModal(); };
@@ -1792,6 +1969,7 @@
 
       if (moving) {
         syncPickupButton();
+        updateZoneBanner();
       }
 
       game.camera.x += (game.player.x - game.camera.x) * Math.min(1, dt * 8);
