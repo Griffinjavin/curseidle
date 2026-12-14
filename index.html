@@ -804,6 +804,18 @@
       "🧥": { slot: "cape", name: "Ranger Cape", str: 6, acc: 12, def: 10, hp: 35 }
     };
 
+    const ITEM_LABELS = {
+      "🐟": "Raw Fish",
+      "🦐": "Raw Shrimp",
+      "🦀": "Crab Claw",
+      "🪵": "Timber Log",
+      "🔮": "Rune Essence",
+      "💠": "Runic Ore",
+      "💎": "Gemstone",
+      "🧪": "Healing Elixir",
+      "🥩": "Prime Meat"
+    };
+
     const wrap = document.getElementById("game-wrap");
     const canvas = document.getElementById("world");
     const ctx = canvas.getContext("2d");
@@ -834,6 +846,7 @@
         { cls: "combat", text: "WavyJaVy: Waypoints ready" }
       ],
       activeModal: null,
+      selectedInvIdx: null,
       statTab: "fortification",
       pendingFortPoints: 3,
       stats: { hpBonus: 120, defence: 52, strength: 165, accuracy: 82, control: 40, spellpower: 124, aim: 1, drawback: 1 },
@@ -1748,12 +1761,14 @@
 
     function openModal(tab) {
       stopHoldAction();
+      game.selectedInvIdx = null;
       game.activeModal = tab;
       backdrop.classList.add("open");
       renderModal();
     }
     function closeModal() {
       game.activeModal = null;
+      game.selectedInvIdx = null;
       skillsListEl = null;
       skillDetailEl = null;
       backdrop.classList.remove("open");
@@ -1911,15 +1926,27 @@
         });
       } else if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
+        if (typeof game.selectedInvIdx !== "number") game.selectedInvIdx = null;
         const eff = getEffectiveStats();
+        const selItem = game.selectedInvIdx !== null ? game.inventory[game.selectedInvIdx] : null;
+        const selSpec = selItem ? GEAR_CATALOG[selItem.icon] : null;
+        const selName = selItem ? (selSpec ? selSpec.name : (ITEM_LABELS[selItem.icon] || "Item")) : "";
+        const inspectText = selItem
+          ? `${selItem.icon} ${selName} (x${selItem.count}) — ${
+              selSpec
+                ? `${selSpec.slot.toUpperCase()}: +${selSpec.str} STR, +${selSpec.acc} ACC, +${selSpec.def} DEF, +${selSpec.hp} HP`
+                : "Tap another slot to move or swap."
+            }`
+          : "Tap any item to inspect; tap another slot to move it.";
+
         const cells = Array.from({ length: 24 }, (_, i) => {
           const item = game.inventory[i];
           const spec = item ? GEAR_CATALOG[item.icon] : null;
-          const tip = spec
-            ? `${spec.name} (${spec.slot.toUpperCase()}: +${spec.str} STR, +${spec.def} DEF) — Tap to equip`
-            : item ? item.icon : "";
-          return `<div class="inv-cell ${spec ? "equippable" : ""}" data-inv-idx="${i}" title="${tip}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
+          const isSel = game.selectedInvIdx === i;
+          const borderStyle = isSel ? "border-color:#49b85c; box-shadow:0 0 0 2px #49b85c;" : "";
+          return `<div class="inv-cell ${spec ? "equippable" : ""}" data-inv-idx="${i}" style="${borderStyle}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
         }).join("");
+
         const slotOrder = [
           ["helm", "Helm"], ["cape", "Cape"], ["amulet", "Neck"],
           ["weapon", "Main"], ["chest", "Body"], ["shield", "Off"],
@@ -1929,7 +1956,15 @@
           const item = game.gear[key];
           return `<div class="rs-slot ${item ? "" : "empty"}" data-gear-slot="${key}" title="${item ? `${item.name} (Tap to unequip)` : lbl}"><span class="lbl">${lbl}</span><span>${item ? item.icon : ""}</span></div>`;
         }).join("");
+
         modalBody.innerHTML = `
+          <div class="stats-list" id="inv-inspect" style="margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>${inspectText}</span>
+            <div style="display:flex; gap:6px;">
+              ${selSpec ? `<button class="shop-action" id="inv-equip-btn">Equip</button>` : ""}
+              ${game.selectedInvIdx !== null ? `<button class="mini-btn" style="width:auto; padding:0 8px;" id="inv-clear-sel">Clear</button>` : ""}
+            </div>
+          </div>
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
@@ -1944,10 +1979,51 @@
             </div>
           </div>
         `;
+
         modalBody.querySelectorAll("[data-inv-idx]").forEach((el) => {
           const idx = Number(el.dataset.invIdx);
-          if (game.inventory[idx] && GEAR_CATALOG[game.inventory[idx].icon]) el.onclick = () => equipInventoryIndex(idx);
+          el.onclick = () => {
+            if (game.selectedInvIdx === null) {
+              if (!game.inventory[idx]) return;
+              game.selectedInvIdx = idx;
+              renderModal();
+              return;
+            }
+            if (game.selectedInvIdx === idx) {
+              game.selectedInvIdx = null;
+              renderModal();
+              return;
+            }
+            const fromIdx = game.selectedInvIdx;
+            while (game.inventory.length <= Math.max(fromIdx, idx)) {
+              game.inventory.push(null);
+            }
+            const temp = game.inventory[fromIdx];
+            game.inventory[fromIdx] = game.inventory[idx];
+            game.inventory[idx] = temp;
+            game.inventory = game.inventory.filter((x) => x && x.count > 0);
+            game.selectedInvIdx = null;
+            saveGame(false);
+            renderModal();
+          };
         });
+
+        const equipBtn = document.getElementById("inv-equip-btn");
+        if (equipBtn && game.selectedInvIdx !== null) {
+          equipBtn.onclick = () => {
+            const idx = game.selectedInvIdx;
+            game.selectedInvIdx = null;
+            equipInventoryIndex(idx);
+          };
+        }
+        const clearBtn = document.getElementById("inv-clear-sel");
+        if (clearBtn) {
+          clearBtn.onclick = () => {
+            game.selectedInvIdx = null;
+            renderModal();
+          };
+        }
+
         modalBody.querySelectorAll("[data-gear-slot]").forEach((el) => {
           const slotKey = el.dataset.gearSlot;
           if (game.gear[slotKey] && slotKey !== "pet") el.onclick = () => unequipSlot(slotKey);
