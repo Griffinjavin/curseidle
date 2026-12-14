@@ -286,6 +286,7 @@
       flex-direction: column;
       overflow: hidden;
       color: #3b2009;
+      position: relative;
     }
     .modal-header {
       background: #9c6632;
@@ -333,7 +334,7 @@
       font-size: 13px;
     }
     .modal-body {
-      padding: 9px;
+      padding: 8px;
       overflow-y: auto;
       flex: 1;
     }
@@ -393,27 +394,28 @@
 
     .inv-layout {
       display: grid;
-      grid-template-columns: 1.35fr 1fr;
-      gap: 10px;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      align-items: start;
     }
     @media (max-width: 640px) {
-      .inv-layout { grid-template-columns: 1fr; gap: 8px; }
+      .inv-layout { grid-template-columns: 1fr; gap: 7px; }
     }
     .inv-grid {
       display: grid;
       grid-template-columns: repeat(6, 1fr);
-      gap: 5px;
+      gap: 4px;
     }
     .inv-cell {
       aspect-ratio: 1 / 1;
-      min-height: 42px;
+      min-height: 40px;
       background: #b58043;
       border: 2px solid #593515;
       border-radius: 5px;
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 20px;
+      font-size: 19px;
       position: relative;
       cursor: pointer;
     }
@@ -421,34 +423,111 @@
       border-color: #ffe07d;
       box-shadow: inset 0 0 0 1px rgba(255, 224, 125, 0.55);
     }
-    .inv-cell.equippable:active { transform: scale(0.96); }
+    .inv-cell.moving-src {
+      border-color: #6ee787;
+      box-shadow: 0 0 0 2px #6ee787;
+    }
+    .inv-cell:active { transform: scale(0.96); }
     .inv-cell .cnt {
       position: absolute;
       right: 2px;
       bottom: 1px;
-      font-size: 9px;
+      font-size: 8.5px;
       font-weight: 900;
       color: #fff;
       text-shadow: 1px 1px 0 #2b1606;
     }
+
+    .inv-card-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      z-index: 40;
+      padding: 12px;
+    }
+    .inv-card-overlay.open { display: flex; }
+    .inv-card {
+      width: min(320px, 94vw);
+      background: #d8a666;
+      border: 3px solid #3d220c;
+      border-radius: 10px;
+      box-shadow: 0 6px 0 #221206;
+      padding: 10px;
+      color: #3b2009;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .inv-card-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .inv-card-icon-wrap {
+      width: 48px;
+      height: 48px;
+      background: #b58043;
+      border: 2px solid #4c2d12;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 26px;
+      flex-shrink: 0;
+    }
+    .inv-card-title { font-weight: 900; font-size: 13.5px; }
+    .inv-card-sub { font-size: 10.5px; font-weight: 800; color: #543010; }
+    .inv-card-desc {
+      background: #c59152;
+      border: 2px solid #69401a;
+      border-radius: 6px;
+      padding: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.38;
+    }
+    .inv-card-actions {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 6px;
+    }
+    .card-btn {
+      padding: 6px 8px;
+      border-radius: 6px;
+      border: 2px solid #3d220c;
+      font-weight: 900;
+      font-size: 11.5px;
+      cursor: pointer;
+      color: #fff;
+    }
+    .card-btn.primary { background: #4e9e38; }
+    .card-btn.move { background: #3d75a8; }
+    .card-btn.inspect { background: #8f5a2b; }
+    .card-btn.drop { background: #c93b3b; }
+    .card-btn.close { background: #6c5844; grid-column: span 2; }
+
     .rs-gear-panel {
       background: #c38e4e;
       border: 2px solid #69401a;
       border-radius: 7px;
-      padding: 8px;
+      padding: 6px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      gap: 6px;
     }
     .rs-gear-grid {
       display: grid;
-      grid-template-columns: repeat(3, minmax(48px, 54px));
-      gap: 5px;
+      grid-template-columns: repeat(3, minmax(42px, 48px));
+      gap: 4px;
       justify-content: center;
       background: #7c5128;
       border: 2px solid #3d220c;
       border-radius: 6px;
-      padding: 6px;
+      padding: 5px;
     }
     .rs-slot {
       width: 100%;
@@ -459,7 +538,7 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 19px;
+      font-size: 17px;
       position: relative;
       cursor: pointer;
     }
@@ -468,17 +547,17 @@
       position: absolute;
       top: 1px;
       left: 2px;
-      font-size: 7.5px;
+      font-size: 7px;
       font-weight: 900;
       color: #fff2ce;
       text-shadow: 1px 1px 0 #241205;
     }
     .stats-list {
-      font-size: 11.5px;
+      font-size: 11px;
       font-weight: 800;
-      line-height: 1.45;
+      line-height: 1.4;
       background: #b58043;
-      padding: 7px;
+      padding: 6px;
       border-radius: 6px;
       border: 2px solid #69401a;
     }
@@ -738,10 +817,14 @@
         </div>
       </div>
     </div>
+
+    <div class="inv-card-overlay" id="inv-card-overlay">
+      <div class="inv-card" id="inv-card"></div>
+    </div>
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v12";
+    const SAVE_KEY = "curseidle_save_v13";
     const MAX_SKILL_LEVEL = 120;
     const GATHER_RADIUS = 165;
     const ATTACK_RADIUS = 145;
@@ -786,34 +869,38 @@
     ];
 
     const SHOP_ITEMS = [
-      { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Adds 5 🧪 to bag" },
-      { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 🔮 to bag" },
+      { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
+      { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
+      { id: "glacial_blade", name: "Glacial Blade", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "+46 STR, +30 ACC frost blade" },
       { id: "crimson_blade", name: "Crimson Dagger", icon: "🗡️", qty: 1, costGold: 0, costGems: 15, desc: "+38 STR, +24 ACC weapon" },
       { id: "sun_charm", name: "Sun Charm", icon: "📿", qty: 1, costGold: 0, costGems: 10, desc: "+12 STR, +40 HP neck" }
     ];
 
     const GEAR_CATALOG = {
-      "⚔️": { slot: "weapon", name: "Aros Blade", str: 24, acc: 12, def: 0, hp: 0 },
-      "🗡️": { slot: "weapon", name: "Crimson Dagger", str: 38, acc: 24, def: 4, hp: 25 },
-      "🪖": { slot: "helm", name: "Steel Helm", str: 4, acc: 4, def: 14, hp: 50 },
-      "🦺": { slot: "chest", name: "Platebody", str: 8, acc: 2, def: 24, hp: 110 },
-      "🛡️": { slot: "shield", name: "Kite Shield", str: 2, acc: 0, def: 20, hp: 80 },
-      "🥾": { slot: "boots", name: "Leather Boots", str: 4, acc: 6, def: 8, hp: 30 },
-      "💍": { slot: "ring", name: "Swift Ring", str: 10, acc: 15, def: 4, hp: 25 },
-      "📿": { slot: "amulet", name: "Sun Charm", str: 12, acc: 10, def: 6, hp: 40 },
-      "🧥": { slot: "cape", name: "Ranger Cape", str: 6, acc: 12, def: 10, hp: 35 }
+      "⚔️": { slot: "weapon", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Balanced forged steel trusted across Brightleaf." },
+      "🗡️": { slot: "weapon", name: "Crimson Dagger", reqLv: 35, str: 38, acc: 24, def: 4, hp: 25, lore: "Fast crimson-edged blade favored by agile fighters." },
+      "🧊": { slot: "weapon", name: "Glacial Blade", reqLv: 75, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in Snowpine frost with heavy piercing bite." },
+      "🪖": { slot: "helm", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
+      "🦺": { slot: "chest", name: "Platebody", reqLv: 20, str: 8, acc: 2, def: 24, hp: 110, lore: "Heavy chestplate built for prolonged mob packs." },
+      "🛡️": { slot: "shield", name: "Kite Shield", reqLv: 15, str: 2, acc: 0, def: 20, hp: 80, lore: "Broad off-hand shield for steady fortification." },
+      "🥾": { slot: "boots", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, trails, and docks." },
+      "💍": { slot: "ring", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
+      "📿": { slot: "amulet", name: "Sun Charm", reqLv: 20, str: 12, acc: 10, def: 6, hp: 40, lore: "Warm solar pendant granting extra vitality and force." },
+      "🧥": { slot: "cape", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." }
     };
 
-    const ITEM_LABELS = {
-      "🐟": "Raw Fish",
-      "🦐": "Raw Shrimp",
-      "🦀": "Crab Claw",
-      "🪵": "Timber Log",
-      "🔮": "Rune Essence",
-      "💠": "Runic Ore",
-      "💎": "Gemstone",
-      "🧪": "Healing Elixir",
-      "🥩": "Prime Meat"
+    const ITEM_DETAILS = {
+      "🐟": { name: "Raw Fish", heal: 120, desc: "Freshly caught fish. Drink/eat now for +120 HP or save for Cooking." },
+      "🦐": { name: "Raw Shrimp", heal: 90, desc: "Coastal shrimp. Quick +90 HP snack or Cooking ingredient." },
+      "🦀": { name: "Crab Claw", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when eaten." },
+      "🪵": { name: "Timber Log", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Firemaking/Smithing." },
+      "🔮": { name: "Rune Essence", heal: 0, desc: "Arcane mineral shard mined from essence nodes." },
+      "💠": { name: "Runic Ore", heal: 0, desc: "High-tier ore veined with runic energy." },
+      "💎": { name: "Gemstone", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
+      "🧪": { name: "Health Flask", heal: 150, desc: "Restores 150 health immediately when consumed." },
+      "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when eaten." },
+      "🍖": { name: "Hearty Roast", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
+      "✨": { name: "Fishing Fragment", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." }
     };
 
     const wrap = document.getElementById("game-wrap");
@@ -846,7 +933,9 @@
         { cls: "combat", text: "WavyJaVy: Waypoints ready" }
       ],
       activeModal: null,
-      selectedInvIdx: null,
+      inspectedIdx: null,
+      inspectedFull: false,
+      movingFromIdx: null,
       statTab: "fortification",
       pendingFortPoints: 3,
       stats: { hpBonus: 120, defence: 52, strength: 165, accuracy: 82, control: 40, spellpower: 124, aim: 1, drawback: 1 },
@@ -857,7 +946,7 @@
       skills: [
         { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "🪵 Logs (Pine/Oak/Maple)" },
         { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence & 💠 Ore" },
-        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish & 🦐 Shrimp" },
+        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish, 🦐 Shrimp & ✨ Fragment" },
         { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "Rings, Charms & Gear" },
         { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "🍖 Meats & 🐟 Healing Food" },
         { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "⚔️ Blades, Helms & Plate" },
@@ -887,8 +976,9 @@
       inventory: [
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
         { icon: "🪵", count: 84 }, { icon: "🔮", count: 61 }, { icon: "💠", count: 25 },
-        { icon: "💎", count: 12 }, { icon: "🧪", count: 24 }, { icon: "🥩", count: 18 },
-        { icon: "🗡️", count: 1 }, { icon: "🛡️", count: 1 }
+        { icon: "💎", count: 12 }, { icon: "🧪", count: 10 }, { icon: "🥩", count: 18 },
+        { icon: "🧊", count: 1 }, { icon: "🗡️", count: 1 }, { icon: "🛡️", count: 1 },
+        { icon: "✨", count: 6 }
       ],
       dexEntries: [
         { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
@@ -927,8 +1017,8 @@
         { x: 9120, y: 2140, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
         { x: 9520, y: 6940, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 310, depletedUntil: 0 },
         { x: 5120, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
-        { x: 5260, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 210, depletedUntil: 0 },
-        { x: 1450, y: 3900, kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 185, depletedUntil: 0 }
+        { x: 5260, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "✨", xpGain: 210, depletedUntil: 0 },
+        { x: 1450, y: 3900, kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 185, depletedUntil: 0 }
       ]
     };
 
@@ -1017,6 +1107,35 @@
       syncMaxHp();
       saveGame(false);
       pushLog("sys", `Equipped ${spec.name} (+${spec.str} STR, +${spec.def} DEF)`);
+      updateHud();
+      renderModal();
+    }
+
+    function consumeInventoryIndex(idx) {
+      const item = game.inventory[idx];
+      if (!item) return;
+      const det = ITEM_DETAILS[item.icon];
+      if (!det || !det.heal) return;
+      game.hp = Math.min(game.maxHp, game.hp + det.heal);
+      if (item.count > 1) item.count -= 1;
+      else game.inventory.splice(idx, 1);
+      spawnFloat(game.player.x + 28, game.player.y - 54, `+${det.heal} HP`, "#6ee787", 13);
+      pushLog("sys", `Used ${det.name} (+${det.heal} HP)`);
+      saveGame(false);
+      updateHud();
+      renderModal();
+    }
+
+    function dropInventoryIndex(idx) {
+      const item = game.inventory[idx];
+      if (!item) return;
+      const det = ITEM_DETAILS[item.icon];
+      const spec = GEAR_CATALOG[item.icon];
+      const label = spec ? spec.name : (det ? det.name : item.icon);
+      if (item.count > 1) item.count -= 1;
+      else game.inventory.splice(idx, 1);
+      pushLog("sys", `Dropped 1x ${label}`);
+      saveGame(false);
       updateHud();
       renderModal();
     }
@@ -1696,6 +1815,103 @@
     const backdrop = document.getElementById("modal-backdrop");
     const modalTitle = document.getElementById("modal-title");
     const modalBody = document.getElementById("modal-body");
+    const cardOverlay = document.getElementById("inv-card-overlay");
+    const cardBox = document.getElementById("inv-card");
+
+    function closeItemCard() {
+      game.inspectedIdx = null;
+      game.inspectedFull = false;
+      cardOverlay.classList.remove("open");
+      cardBox.innerHTML = "";
+    }
+
+    cardOverlay.addEventListener("click", (e) => {
+      if (e.target === cardOverlay) closeItemCard();
+    });
+
+    function renderItemCard() {
+      if (game.inspectedIdx === null || !game.inventory[game.inspectedIdx]) {
+        closeItemCard();
+        return;
+      }
+      const idx = game.inspectedIdx;
+      const item = game.inventory[idx];
+      const spec = GEAR_CATALOG[item.icon];
+      const det = ITEM_DETAILS[item.icon];
+      const title = spec ? spec.name : (det ? det.name : "Item");
+      const sub = spec
+        ? `Lv. ${spec.reqLv} • ${spec.slot.toUpperCase()} • ${item.count}x`
+        : `${item.count}x in bag`;
+
+      let bodyText = "";
+      if (spec) {
+        bodyText = game.inspectedFull
+          ? `${spec.lore} (+${spec.str} STR, +${spec.acc} ACC, +${spec.def} DEF, +${spec.hp} HP)`
+          : `+${spec.str} STR, +${spec.acc} ACC, +${spec.def} DEF, +${spec.hp} HP`;
+      } else if (det) {
+        bodyText = game.inspectedFull ? `${det.desc}` : det.desc;
+      } else {
+        bodyText = "Stored item inside your backpack.";
+      }
+
+      const primaryBtnHtml = spec
+        ? `<button class="card-btn primary" id="card-primary-btn">Equip</button>`
+        : (det && det.heal)
+          ? `<button class="card-btn primary" id="card-primary-btn">Drink</button>`
+          : `<button class="card-btn inspect" id="card-inspect-btn">Inspect</button>`;
+
+      const extraInspectBtn = (spec || (det && det.heal))
+        ? `<button class="card-btn inspect" id="card-inspect-btn">Inspect</button>`
+        : "";
+
+      cardBox.innerHTML = `
+        <div class="inv-card-top">
+          <div style="display:flex; align-items:center; gap:8px;">
+            <div class="inv-card-icon-wrap">${item.icon}</div>
+            <div>
+              <div class="inv-card-title">${title}</div>
+              <div class="inv-card-sub">${sub}</div>
+            </div>
+          </div>
+        </div>
+        <div class="inv-card-desc">${bodyText}</div>
+        <div class="inv-card-actions">
+          ${primaryBtnHtml}
+          <button class="card-btn move" id="card-move-btn">Move</button>
+          ${extraInspectBtn}
+          <button class="card-btn drop" id="card-drop-btn">Drop</button>
+          <button class="card-btn close" id="card-close-btn">Close</button>
+        </div>
+      `;
+
+      const primaryBtn = document.getElementById("card-primary-btn");
+      if (primaryBtn) {
+        primaryBtn.onclick = () => {
+          closeItemCard();
+          if (spec) equipInventoryIndex(idx);
+          else consumeInventoryIndex(idx);
+        };
+      }
+      const inspectBtn = document.getElementById("card-inspect-btn");
+      if (inspectBtn) {
+        inspectBtn.onclick = () => {
+          game.inspectedFull = true;
+          renderItemCard();
+        };
+      }
+      document.getElementById("card-move-btn").onclick = () => {
+        game.movingFromIdx = idx;
+        closeItemCard();
+        renderModal();
+        pushLog("sys", `Tap any slot to move ${item.icon}`);
+      };
+      document.getElementById("card-drop-btn").onclick = () => {
+        closeItemCard();
+        dropInventoryIndex(idx);
+      };
+      document.getElementById("card-close-btn").onclick = closeItemCard;
+      cardOverlay.classList.add("open");
+    }
 
     function mountSkillsGrid() {
       const wrapDiv = document.createElement("div");
@@ -1761,14 +1977,16 @@
 
     function openModal(tab) {
       stopHoldAction();
-      game.selectedInvIdx = null;
+      closeItemCard();
+      game.movingFromIdx = null;
       game.activeModal = tab;
       backdrop.classList.add("open");
       renderModal();
     }
     function closeModal() {
+      closeItemCard();
+      game.movingFromIdx = null;
       game.activeModal = null;
-      game.selectedInvIdx = null;
       skillsListEl = null;
       skillDetailEl = null;
       backdrop.classList.remove("open");
@@ -1926,25 +2144,14 @@
         });
       } else if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
-        if (typeof game.selectedInvIdx !== "number") game.selectedInvIdx = null;
         const eff = getEffectiveStats();
-        const selItem = game.selectedInvIdx !== null ? game.inventory[game.selectedInvIdx] : null;
-        const selSpec = selItem ? GEAR_CATALOG[selItem.icon] : null;
-        const selName = selItem ? (selSpec ? selSpec.name : (ITEM_LABELS[selItem.icon] || "Item")) : "";
-        const inspectText = selItem
-          ? `${selItem.icon} ${selName} (x${selItem.count}) — ${
-              selSpec
-                ? `${selSpec.slot.toUpperCase()}: +${selSpec.str} STR, +${selSpec.acc} ACC, +${selSpec.def} DEF, +${selSpec.hp} HP`
-                : "Tap another slot to move or swap."
-            }`
-          : "Tap any item to inspect; tap another slot to move it.";
+        const isMoving = typeof game.movingFromIdx === "number" && game.movingFromIdx >= 0;
 
         const cells = Array.from({ length: 24 }, (_, i) => {
           const item = game.inventory[i];
           const spec = item ? GEAR_CATALOG[item.icon] : null;
-          const isSel = game.selectedInvIdx === i;
-          const borderStyle = isSel ? "border-color:#49b85c; box-shadow:0 0 0 2px #49b85c;" : "";
-          return `<div class="inv-cell ${spec ? "equippable" : ""}" data-inv-idx="${i}" style="${borderStyle}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
+          const isSrc = isMoving && game.movingFromIdx === i;
+          return `<div class="inv-cell ${spec ? "equippable" : ""} ${isSrc ? "moving-src" : ""}" data-inv-idx="${i}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
         }).join("");
 
         const slotOrder = [
@@ -1958,17 +2165,16 @@
         }).join("");
 
         modalBody.innerHTML = `
-          <div class="stats-list" id="inv-inspect" style="margin-bottom:8px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span>${inspectText}</span>
-            <div style="display:flex; gap:6px;">
-              ${selSpec ? `<button class="shop-action" id="inv-equip-btn">Equip</button>` : ""}
-              ${game.selectedInvIdx !== null ? `<button class="mini-btn" style="width:auto; padding:0 8px;" id="inv-clear-sel">Clear</button>` : ""}
+          ${isMoving ? `
+            <div class="stats-list" style="margin-bottom:6px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+              <span>Moving ${game.inventory[game.movingFromIdx]?.icon || "item"} — tap any slot to place or swap</span>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="cancel-move-btn">Cancel</button>
             </div>
-          </div>
+          ` : ""}
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
-              <div style="font-weight:900; font-size:12.5px; text-align:center;">Equipment (Gold border = Equippable)</div>
+              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Gold = Gear)</div>
               <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
                 <div>HP Bonus: +${eff.hpBonus}</div>
@@ -1980,49 +2186,41 @@
           </div>
         `;
 
+        const cancelMoveBtn = document.getElementById("cancel-move-btn");
+        if (cancelMoveBtn) {
+          cancelMoveBtn.onclick = () => {
+            game.movingFromIdx = null;
+            renderModal();
+          };
+        }
+
         modalBody.querySelectorAll("[data-inv-idx]").forEach((el) => {
           const idx = Number(el.dataset.invIdx);
           el.onclick = () => {
-            if (game.selectedInvIdx === null) {
-              if (!game.inventory[idx]) return;
-              game.selectedInvIdx = idx;
+            if (typeof game.movingFromIdx === "number" && game.movingFromIdx >= 0) {
+              const fromIdx = game.movingFromIdx;
+              game.movingFromIdx = null;
+              if (fromIdx === idx) {
+                renderModal();
+                return;
+              }
+              while (game.inventory.length <= Math.max(fromIdx, idx)) {
+                game.inventory.push(null);
+              }
+              const temp = game.inventory[fromIdx];
+              game.inventory[fromIdx] = game.inventory[idx];
+              game.inventory[idx] = temp;
+              game.inventory = game.inventory.filter((x) => x && x.count > 0);
+              saveGame(false);
               renderModal();
               return;
             }
-            if (game.selectedInvIdx === idx) {
-              game.selectedInvIdx = null;
-              renderModal();
-              return;
-            }
-            const fromIdx = game.selectedInvIdx;
-            while (game.inventory.length <= Math.max(fromIdx, idx)) {
-              game.inventory.push(null);
-            }
-            const temp = game.inventory[fromIdx];
-            game.inventory[fromIdx] = game.inventory[idx];
-            game.inventory[idx] = temp;
-            game.inventory = game.inventory.filter((x) => x && x.count > 0);
-            game.selectedInvIdx = null;
-            saveGame(false);
-            renderModal();
+            if (!game.inventory[idx]) return;
+            game.inspectedIdx = idx;
+            game.inspectedFull = false;
+            renderItemCard();
           };
         });
-
-        const equipBtn = document.getElementById("inv-equip-btn");
-        if (equipBtn && game.selectedInvIdx !== null) {
-          equipBtn.onclick = () => {
-            const idx = game.selectedInvIdx;
-            game.selectedInvIdx = null;
-            equipInventoryIndex(idx);
-          };
-        }
-        const clearBtn = document.getElementById("inv-clear-sel");
-        if (clearBtn) {
-          clearBtn.onclick = () => {
-            game.selectedInvIdx = null;
-            renderModal();
-          };
-        }
 
         modalBody.querySelectorAll("[data-gear-slot]").forEach((el) => {
           const slotKey = el.dataset.gearSlot;
