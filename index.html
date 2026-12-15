@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#14191f" />
   <title>Curse of Aros — Pixel Idle RPG</title>
   <style>
     * {
@@ -50,7 +51,7 @@
       z-index: 12;
       pointer-events: none;
       text-align: right;
-      max-width: 176px;
+      max-width: 186px;
     }
     .zone-sub {
       font-size: 9.5px;
@@ -61,7 +62,7 @@
       position: absolute;
       left: 10px;
       top: max(8px, env(safe-area-inset-top));
-      max-width: min(300px, calc(100vw - 190px));
+      max-width: min(300px, calc(100vw - 196px));
       font-size: 10.5px;
       font-weight: 900;
       line-height: 1.32;
@@ -72,10 +73,31 @@
     .chat-line.sys { color: #9be564; }
     .chat-line.combat { color: #ffe07d; }
 
+    .minimap-wrap {
+      position: absolute;
+      right: 10px;
+      top: calc(max(8px, env(safe-area-inset-top)) + 44px);
+      width: 78px;
+      height: 78px;
+      border-radius: 50%;
+      border: 3px solid #4a2c12;
+      background: #1d4d6b;
+      overflow: hidden;
+      z-index: 12;
+      box-shadow: 0 3px 0 #2b1809;
+      cursor: pointer;
+    }
+    .minimap-wrap.hidden { display: none; }
+    #minimap-canvas {
+      width: 100%;
+      height: 100%;
+      display: block;
+    }
+
     .side-stack {
       position: absolute;
       right: 10px;
-      top: 34%;
+      top: 46%;
       transform: translateY(-50%);
       display: flex;
       flex-direction: column;
@@ -86,28 +108,63 @@
       background: #c78b36;
       border: 3px solid #4a2c12;
       border-radius: 8px;
-      padding: 5px 7px;
+      padding: 4px 6px;
       box-shadow: 0 3px 0 #2b1809;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 2px;
+      gap: 1px;
       cursor: pointer;
     }
-    .side-badge .lamp { font-size: 18px; }
+    .side-badge .lamp { font-size: 16px; }
     .side-badge .count {
-      font-size: 9.5px;
+      font-size: 9px;
       font-weight: 900;
       color: #fff4d2;
       text-shadow: 1px 1px 0 #3b2009;
     }
 
-    .pickup-btn {
+    .ability-stack {
       position: absolute;
       right: 12px;
-      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 76px);
-      width: 54px;
-      height: 54px;
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 14;
+    }
+    .ability-btn {
+      width: 48px;
+      height: 48px;
+      border-radius: 9px;
+      background: #6f3b8c;
+      border: 3px solid #2b1538;
+      box-shadow: 0 3px 0 #1b0d24;
+      color: #fff;
+      font-weight: 900;
+      font-size: 18px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+    }
+    .ability-btn.cd {
+      background: #3d3542;
+      opacity: 0.78;
+    }
+    .ability-btn .cd-txt {
+      font-size: 9px;
+      color: #ffe07d;
+    }
+
+    .pickup-btn {
+      position: absolute;
+      right: 68px;
+      bottom: calc(max(12px, env(safe-area-inset-bottom)) + 74px);
+      width: 50px;
+      height: 50px;
       border-radius: 10px;
       background: #4e6b88;
       border: 3px solid #243445;
@@ -115,12 +172,11 @@
       display: none;
       align-items: center;
       justify-content: center;
-      font-size: 23px;
+      font-size: 22px;
       cursor: pointer;
       z-index: 14;
     }
     .pickup-btn.visible { display: flex; }
-    .pickup-btn:active { transform: translateY(2px); }
 
     .action-btn {
       position: absolute;
@@ -144,6 +200,15 @@
       border-color: #ffe07d;
       box-shadow: 0 2px 0 #142638, inset 0 0 8px rgba(255, 224, 125, 0.75);
     }
+
+    body.left-handed .zone-banner { right: auto; left: 10px; text-align: left; }
+    body.left-handed .chat-feed { left: auto; right: 10px; text-align: right; }
+    body.left-handed .minimap-wrap { right: auto; left: 10px; }
+    body.left-handed .side-stack { right: auto; left: 10px; }
+    body.left-handed .action-btn { right: auto; left: 10px; }
+    body.left-handed .ability-stack { right: auto; left: 12px; }
+    body.left-handed .pickup-btn { right: auto; left: 68px; }
+    body.left-handed .hud-bottom { left: auto; right: 8px; transform: none; }
 
     .bind-banner {
       display: none;
@@ -190,10 +255,10 @@
       .zone-banner {
         font-size: 10px;
         padding: 4px 6px;
-        max-width: 148px;
+        max-width: 152px;
       }
       .chat-feed {
-        max-width: calc(100vw - 165px);
+        max-width: calc(100vw - 168px);
         font-size: 10px;
       }
     }
@@ -211,7 +276,7 @@
     .hp-box {
       position: relative;
       flex: 1;
-      min-width: 74px;
+      min-width: 72px;
       height: 22px;
       background: #3b1917;
       border: 2px solid #241108;
@@ -246,7 +311,7 @@
       white-space: nowrap;
     }
     .icon-btn {
-      width: 27px;
+      width: 26px;
       height: 25px;
       background: #8f5a2b;
       border: 2px solid #351d0b;
@@ -260,7 +325,6 @@
       padding: 0;
       flex-shrink: 0;
     }
-    .icon-btn:active { transform: translateY(1px); }
 
     .hotbar {
       display: grid;
@@ -288,18 +352,9 @@
       cursor: pointer;
       touch-action: none;
     }
-    .slot.bind-target {
-      border-color: #6ee787;
-      box-shadow: 0 0 0 2px #6ee787;
-    }
-    .slot.drag-src {
-      opacity: 0.55;
-      border-color: #ffe07d;
-    }
-    .slot.drag-over {
-      border-color: #7be0ff;
-      box-shadow: 0 0 0 2px #7be0ff;
-    }
+    .slot.bind-target { border-color: #6ee787; box-shadow: 0 0 0 2px #6ee787; }
+    .slot.drag-src { opacity: 0.55; border-color: #ffe07d; }
+    .slot.drag-over { border-color: #7be0ff; box-shadow: 0 0 0 2px #7be0ff; }
     .slot .qty {
       position: absolute;
       right: 2px;
@@ -313,7 +368,7 @@
     .modal-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(0, 0, 0, 0.62);
+      background: rgba(0, 0, 0, 0.65);
       display: none;
       align-items: center;
       justify-content: center;
@@ -322,7 +377,7 @@
     }
     .modal-backdrop.open { display: flex; }
     .modal-window {
-      width: min(740px, calc(100vw - 12px));
+      width: min(750px, calc(100vw - 12px));
       max-height: 88dvh;
       background: #d6a464;
       border: 3px solid #3d220c;
@@ -361,8 +416,8 @@
       border: 2px solid #3d220c;
       color: #fff3d1;
       font-weight: 900;
-      font-size: 10.5px;
-      height: 28px;
+      font-size: 10px;
+      height: 27px;
       padding: 0 6px;
       border-radius: 5px;
       cursor: pointer;
@@ -372,8 +427,8 @@
       border: 2px solid #3d220c;
       color: #fff;
       font-weight: 900;
-      min-width: 28px;
-      height: 28px;
+      min-width: 27px;
+      height: 27px;
       padding: 0 6px;
       border-radius: 5px;
       cursor: pointer;
@@ -465,15 +520,13 @@
       position: relative;
       cursor: pointer;
     }
-    .inv-cell.equippable {
-      border-color: #ffe07d;
-      box-shadow: inset 0 0 0 1px rgba(255, 224, 125, 0.55);
-    }
-    .inv-cell.moving-src {
-      border-color: #6ee787;
-      box-shadow: 0 0 0 2px #6ee787;
-    }
-    .inv-cell:active { transform: scale(0.96); }
+    .inv-cell.t1 { border-color: #9e9e9e; }
+    .inv-cell.t2 { border-color: #4caf50; }
+    .inv-cell.t3 { border-color: #2196f3; }
+    .inv-cell.t4 { border-color: #9c27b0; }
+    .inv-cell.t5, .inv-cell.t6 { border-color: #ffc107; }
+    .inv-cell.t7, .inv-cell.t8 { border-color: #ff3d57; box-shadow: inset 0 0 0 1px rgba(255, 61, 87, 0.55); }
+    .inv-cell.moving-src { border-color: #6ee787; box-shadow: 0 0 0 2px #6ee787; }
     .inv-cell .cnt {
       position: absolute;
       right: 2px;
@@ -507,12 +560,7 @@
       flex-direction: column;
       gap: 8px;
     }
-    .inv-card-top {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-    }
+    .inv-card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
     .inv-card-icon-wrap {
       width: 48px;
       height: 48px;
@@ -536,11 +584,7 @@
       font-weight: 800;
       line-height: 1.38;
     }
-    .inv-card-actions {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-    }
+    .inv-card-actions { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; }
     .card-btn {
       padding: 6px 8px;
       border-radius: 6px;
@@ -607,11 +651,7 @@
       border-radius: 6px;
       border: 2px solid #69401a;
     }
-    .stat-layout {
-      display: grid;
-      grid-template-columns: 86px 1fr;
-      gap: 10px;
-    }
+    .stat-layout { display: grid; grid-template-columns: 86px 1fr; gap: 10px; }
     .stat-tabs { display: flex; flex-direction: column; gap: 6px; }
     .stat-tab {
       background: #9f6a32;
@@ -673,11 +713,7 @@
       color: #fff;
       cursor: pointer;
     }
-    .skills-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
+    .skills-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (max-width: 560px) { .skills-grid { grid-template-columns: 1fr; } }
     .skill-tile {
       display: flex;
@@ -689,43 +725,25 @@
       padding: 8px;
       cursor: pointer;
     }
-    .skill-tile.active-skill {
-      border-color: #2f7d32;
-      box-shadow: inset 0 0 0 2px #6ee787;
-    }
-    .skill-bar {
-      width: 100%;
-      height: 9px;
-      background: #4a2d13;
-      border-radius: 4px;
-      overflow: hidden;
-      margin-top: 4px;
-    }
+    .skill-tile.active-skill { border-color: #2f7d32; box-shadow: inset 0 0 0 2px #6ee787; }
+    .skill-bar { width: 100%; height: 9px; background: #4a2d13; border-radius: 4px; overflow: hidden; margin-top: 4px; }
     .skill-fill { height: 100%; background: #49b85c; transition: width 0.15s; }
-    .skill-sub {
-      display: flex;
-      justify-content: space-between;
-      font-size: 10px;
-      font-weight: 800;
-      margin-top: 2px;
-      color: #3b2009;
-    }
-    .dex-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(48px, 1fr));
-      gap: 6px;
-    }
+    .skill-sub { display: flex; justify-content: space-between; font-size: 10px; font-weight: 800; margin-top: 2px; color: #3b2009; }
+    .dex-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(56px, 1fr)); gap: 6px; }
     .dex-cell {
       aspect-ratio: 1 / 1;
       background: #b58043;
       border: 2px solid #593515;
       border-radius: 6px;
       display: flex;
+      flex-direction: column;
       align-items: center;
       justify-content: center;
-      font-size: 21px;
+      font-size: 20px;
+      cursor: pointer;
     }
     .dex-cell.locked { filter: brightness(0.18) contrast(1.4); }
+    .dex-kills { font-size: 8.5px; font-weight: 900; color: #fff3d1; }
     .map-stage {
       position: relative;
       width: 100%;
@@ -736,22 +754,9 @@
       background: #1d354d;
       touch-action: none;
     }
-    #world-map-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-      cursor: grab;
-    }
+    #world-map-canvas { width: 100%; height: 100%; display: block; cursor: grab; }
     #world-map-canvas:active { cursor: grabbing; }
-    .map-controls {
-      position: absolute;
-      right: 8px;
-      top: 8px;
-      display: flex;
-      flex-direction: column;
-      gap: 5px;
-      z-index: 4;
-    }
+    .map-controls { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 5px; z-index: 4; }
     .markers-toggle {
       position: absolute;
       left: 50%;
@@ -782,15 +787,8 @@
       font-size: 10.5px;
       pointer-events: none;
     }
-    .wp-bar {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 6px;
-      margin-top: 8px;
-    }
-    @media (min-width: 560px) {
-      .wp-bar { grid-template-columns: repeat(3, 1fr); }
-    }
+    .wp-bar { display: grid; grid-template-columns: repeat(2, 1fr); gap: 6px; margin-top: 8px; }
+    @media (min-width: 560px) { .wp-bar { grid-template-columns: repeat(3, 1fr); } }
     .wp-btn {
       background: #8f5a2b;
       border: 2px solid #3d220c;
@@ -802,10 +800,9 @@
       cursor: pointer;
       text-align: center;
     }
-    .wp-btn:active { transform: translateY(1px); }
     textarea.save-box {
       width: 100%;
-      height: 82px;
+      height: 76px;
       background: #f6ebd4;
       border: 2px solid #3d220c;
       border-radius: 5px;
@@ -827,8 +824,12 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v21 T1-T8, Slayer & Offline Ready!</div>
-      <div class="chat-line combat">WavyJaVy: Boss phases & batch craft active</div>
+      <div class="chat-line sys">Stovey: v22 Full Release Systems Ready!</div>
+      <div class="chat-line combat">WavyJaVy: Telegraphs, Auto-Eat & Contracts live</div>
+    </div>
+
+    <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
+      <canvas id="minimap-canvas" width="78" height="78"></canvas>
     </div>
 
     <div class="side-stack">
@@ -836,10 +837,19 @@
         <span class="lamp">🏦</span>
         <span class="count">BANK</span>
       </div>
-      <div class="side-badge" id="slayer-badge" title="Slayer Bounties">
+      <div class="side-badge" id="slayer-badge" title="Slayer & Contracts">
         <span class="lamp">💀</span>
         <span class="count" id="slayer-badge-txt">TASK</span>
       </div>
+      <div class="side-badge" id="arena-badge" title="Wave Arena">
+        <span class="lamp">🏟️</span>
+        <span class="count" id="arena-badge-txt">WAVE 1</span>
+      </div>
+    </div>
+
+    <div class="ability-stack">
+      <button class="ability-btn" id="ab-cleave" title="Cleave AoE (3 targets)">🌀<span class="cd-txt" id="cd-cleave">RDY</span></button>
+      <button class="ability-btn" id="ab-surge" title="Arcane/Multi Surge">⚡<span class="cd-txt" id="cd-surge">RDY</span></button>
     </div>
 
     <div class="pickup-btn" id="pickup-btn" title="Pick up ground drop">🧪</div>
@@ -859,6 +869,7 @@
         <button class="icon-btn" id="open-inv" title="Inventory & Gear">🎒</button>
         <button class="icon-btn" id="open-map" title="World Map">🗺️</button>
         <button class="icon-btn" id="open-stats" title="Stats & Skills">📊</button>
+        <button class="icon-btn" id="open-settings" title="Settings & Save">⚙️</button>
       </div>
       <div class="hotbar" id="hotbar"></div>
     </div>
@@ -870,10 +881,10 @@
           <div class="nav-pills">
             <button class="nav-tab-btn" id="switch-stats">Stats</button>
             <button class="nav-tab-btn" id="switch-skills">Skills</button>
-            <button class="nav-tab-btn" id="switch-slayer">Slayer</button>
+            <button class="nav-tab-btn" id="switch-slayer">Quests</button>
             <button class="nav-tab-btn" id="switch-bank">Bank</button>
             <button class="nav-tab-btn" id="switch-dex">Dex</button>
-            <button class="nav-tab-btn" id="switch-backup">Save</button>
+            <button class="nav-tab-btn" id="switch-backup">Settings</button>
             <button class="close-btn" id="close-modal">✕</button>
           </div>
         </div>
@@ -894,12 +905,12 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v21";
-    const LEGACY_SAVE_KEYS = ["curseidle_save_v20", "curseidle_save_v19"];
+    const SAVE_KEY = "curseidle_save_v22";
+    const LEGACY_SAVE_KEYS = ["curseidle_save_v21", "curseidle_save_v20", "curseidle_save_v19"];
     const MAX_SKILL_LEVEL = 120;
     const MAX_COMBAT_LEVEL = 250;
     const GATHER_RADIUS = 180;
-    const ATTACK_RADIUS = 160;
+    const ATTACK_RADIUS = 175;
     const WORLD_SIZE = 12000;
 
     const REGIONS = [
@@ -918,17 +929,24 @@
     ];
 
     const TOWNS = [
-      { x: 2600, y: 6400, w: 280, h: 230, label: "VERDANT CAMP & BANK" },
+      { x: 2600, y: 6400, w: 290, h: 240, label: "VERDANT CAMP • BANK • ANVIL • FIRE" },
       { x: 1850, y: 2150, w: 220, h: 170, label: "NATURE OUTPOST" },
-      { x: 8850, y: 2150, w: 230, h: 175, label: "FROST CAMP" },
+      { x: 8850, y: 2150, w: 230, h: 175, label: "FROST CAMP & ARENA" },
       { x: 5200, y: 10120, w: 250, h: 150, label: "HARBOR DOCKS" }
     ];
 
     const PORTALS = [
-      { x: 2710, y: 6320, toX: 2000, toY: 2300, label: "🌀 Portal: Nature Grove" },
-      { x: 1920, y: 2230, toX: 8900, toY: 2300, label: "🌀 Portal: Frozen Tunnels" },
-      { x: 8980, y: 2230, toX: 9800, toY: 7200, label: "🌀 Portal: Nydarax Lair" },
-      { x: 9690, y: 7180, toX: 2600, toY: 6400, label: "🌀 Portal: Verdant Camp" }
+      { x: 2710, y: 6320, toX: 2000, toY: 2300, label: "🌀 Nature Grove" },
+      { x: 1920, y: 2230, toX: 8900, toY: 2300, label: "🌀 Frozen Tunnels" },
+      { x: 8980, y: 2230, toX: 9800, toY: 7200, label: "🌀 Nydarax Lair" },
+      { x: 9690, y: 7180, toX: 2600, toY: 6400, label: "🌀 Verdant Camp" }
+    ];
+
+    const TREASURE_CHESTS = [
+      { id: "ch1", x: 2460, y: 6330, opened: false, gold: 5000, gems: 5, icon: "🏹", label: "Frontier Ranger Chest" },
+      { id: "ch2", x: 2040, y: 2240, opened: false, gold: 12000, gems: 8, icon: "🪄", label: "Grove Druid Chest" },
+      { id: "ch3", x: 8820, y: 2240, opened: false, gold: 25000, gems: 12, icon: "🧊", label: "Glacial Relic Chest" },
+      { id: "ch4", x: 9740, y: 7240, opened: false, gold: 50000, gems: 20, icon: "👑", label: "Varaxis Vault Chest" }
     ];
 
     const WAYPOINTS = [
@@ -959,96 +977,53 @@
     ];
 
     const CRAFT_RECIPES = {
-      cooking: {
-        skill: "cooking",
-        label: "Cook Hearty Roast",
-        inIcon: "🥩",
-        inQty: 2,
-        outIcon: "🍖",
-        outQty: 1,
-        xp: 240,
-        desc: "2x Prime Meat → 1x Hearty Roast (+350 HP)"
-      },
-      smithing: {
-        skill: "smithing",
-        label: "Forge Runic Blade (T7)",
-        inIcon: "💠",
-        inQty: 3,
-        outIcon: "🗡️",
-        outQty: 1,
-        xp: 310,
-        desc: "3x Runic Ore → 1x Umbra Fang (+48 STR)"
-      },
-      crafting: {
-        skill: "crafting",
-        label: "Craft Focus Charm (T4)",
-        inIcon: "🪵",
-        inQty: 4,
-        outIcon: "📿",
-        outQty: 1,
-        xp: 220,
-        desc: "4x Timber Log → 1x Amulet of Focus (+14 STR)"
-      },
-      alchemy: {
-        skill: "alchemy",
-        label: "Brew Health Flask",
-        inIcon: "🔮",
-        inQty: 2,
-        outIcon: "🧪",
-        outQty: 2,
-        xp: 200,
-        desc: "2x Rune Essence → 2x Health Flask (+150 HP)"
-      },
-      spellbinding: {
-        skill: "spellbinding",
-        label: "Bind Nydarax Crown (T8)",
-        inIcon: "🕸️",
-        inQty: 2,
-        outIcon: "👑",
-        outQty: 1,
-        xp: 450,
-        desc: "2x Nydarax Relic → 1x Nydarax Crown (+68 STR, +45 DEF)"
-      }
+      cooking: { skill: "cooking", label: "Cook Hearty Roast", inIcon: "🥩", inQty: 2, outIcon: "🍖", outQty: 1, xp: 240 },
+      smithing: { skill: "smithing", label: "Forge Runic Blade (T7)", inIcon: "💠", inQty: 3, outIcon: "🗡️", outQty: 1, xp: 310 },
+      crafting: { skill: "crafting", label: "Craft Elder Bow (T5)", inIcon: "🪵", inQty: 4, outIcon: "🏹", outQty: 1, xp: 250 },
+      alchemy: { skill: "alchemy", label: "Brew Health Flask", inIcon: "🔮", inQty: 2, outIcon: "🧪", outQty: 2, xp: 200 },
+      spellbinding: { skill: "spellbinding", label: "Bind Nydarax Crown (T8)", inIcon: "🕸️", inQty: 2, outIcon: "👑", outQty: 1, xp: 450 }
     };
 
     const SHOP_ITEMS = [
       { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
       { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
-      { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Automatically picks up nearby drops" },
-      { id: "nature_staff", name: "Nature Staff (T4)", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Nature Elder staff (+36 STR, +28 ACC)" },
-      { id: "glacial_blade", name: "Glacial Blade (T6)", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Frozen blade (+46 STR, +30 ACC)" },
+      { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Auto-collects nearby drops" },
+      { id: "elder_bow", name: "Elder Longbow (T5)", icon: "🏹", qty: 1, costGold: 180000, costGems: 0, desc: "Ranged T5 bow (+38 STR, +34 ACC, projectile)" },
+      { id: "nature_staff", name: "Nature Staff (T4)", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Magic T4 staff (+36 STR, +28 ACC, fireball)" },
+      { id: "glacial_blade", name: "Glacial Blade (T6)", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Melee T6 blade (+46 STR, +30 ACC)" },
       { id: "nydarax_crown", name: "Nydarax Crown (T8)", icon: "👑", qty: 1, costGold: 0, costGems: 35, desc: "Apex T8 helm (+68 STR, +45 DEF, +220 HP)" }
     ];
 
     const GEAR_CATALOG = {
-      "⚔️": { slot: "weapon", tier: "T1", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
-      "🥾": { slot: "boots", tier: "T2", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
-      "🪖": { slot: "helm", tier: "T2", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
-      "🧥": { slot: "cape", tier: "T3", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." },
-      "💍": { slot: "ring", tier: "T3", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
-      "🦺": { slot: "chest", tier: "T4", name: "Mummy Wraps", reqLv: 25, str: 10, acc: 8, def: 22, hp: 115, lore: "Ancient cursed linen bound with pharaoh wardings." },
-      "📿": { slot: "amulet", tier: "T4", name: "Amulet of Focus", reqLv: 30, str: 14, acc: 14, def: 8, hp: 55, lore: "Focused charm granting steady stamina and strike power." },
-      "🪄": { slot: "weapon", tier: "T4", name: "Nature Staff", reqLv: 35, str: 36, acc: 28, def: 6, hp: 35, lore: "Channeling staff rooted in the Nature Elder's grove." },
-      "🛡️": { slot: "shield", tier: "T5", name: "Deadrock Shield", reqLv: 45, str: 8, acc: 4, def: 28, hp: 120, lore: "Hewn from deep mine stone; prized against Rock Demon hits." },
-      "🧊": { slot: "weapon", tier: "T6", name: "Glacial Blade", reqLv: 65, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in the Frozen Tunnels with heavy piercing bite." },
-      "🗡️": { slot: "weapon", tier: "T7", name: "Umbra Fang", reqLv: 75, str: 56, acc: 36, def: 12, hp: 75, lore: "Jagged draconic fang forged from Umbra's lair." },
-      "👑": { slot: "helm", tier: "T8", name: "Nydarax Crown", reqLv: 180, str: 68, acc: 42, def: 45, hp: 220, lore: "Apex T8 crown infused with Nydarax's shadow essence." }
+      "⚔️": { slot: "weapon", tier: "T1", style: "melee", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
+      "🥾": { slot: "boots", tier: "T2", style: "ranged", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
+      "🪖": { slot: "helm", tier: "T2", style: "melee", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
+      "🧥": { slot: "cape", tier: "T3", style: "ranged", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." },
+      "💍": { slot: "ring", tier: "T3", style: "magic", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
+      "🦺": { slot: "chest", tier: "T4", style: "magic", name: "Mummy Wraps", reqLv: 25, str: 10, acc: 8, def: 22, hp: 115, lore: "Ancient cursed linen bound with pharaoh wardings." },
+      "📿": { slot: "amulet", tier: "T4", style: "magic", name: "Amulet of Focus", reqLv: 30, str: 14, acc: 14, def: 8, hp: 55, lore: "Focused charm granting steady stamina and strike power." },
+      "🪄": { slot: "weapon", tier: "T4", style: "magic", proj: "🔥", name: "Nature Staff", reqLv: 35, str: 36, acc: 28, def: 6, hp: 35, lore: "Channeling staff rooted in the Nature Elder's grove." },
+      "🛡️": { slot: "shield", tier: "T5", style: "melee", name: "Deadrock Shield", reqLv: 45, str: 8, acc: 4, def: 28, hp: 120, lore: "Hewn from deep mine stone; prized against Rock Demon hits." },
+      "🏹": { slot: "weapon", tier: "T5", style: "ranged", proj: "🏹", name: "Elder Longbow", reqLv: 55, str: 38, acc: 34, def: 4, hp: 30, lore: "Carved from ancient grove timber with keen range." },
+      "🧊": { slot: "weapon", tier: "T6", style: "melee", name: "Glacial Blade", reqLv: 65, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in the Frozen Tunnels with heavy piercing bite." },
+      "🗡️": { slot: "weapon", tier: "T7", style: "melee", name: "Umbra Fang", reqLv: 75, str: 56, acc: 36, def: 12, hp: 75, lore: "Jagged draconic fang forged from Umbra's lair." },
+      "👑": { slot: "helm", tier: "T8", style: "melee", name: "Nydarax Crown", reqLv: 180, str: 68, acc: 42, def: 45, hp: 220, lore: "Apex T8 crown infused with Nydarax's shadow essence." }
     };
 
     const ITEM_DETAILS = {
-      "🐟": { name: "Raw Fish (T1–T3)", heal: 120, desc: "Freshly caught fish. Restores +120 HP when used." },
-      "🦐": { name: "Raw Shrimp (T2–T4)", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
-      "🦀": { name: "Crab Claw (T5–T6)", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
-      "🪵": { name: "Timber Log (T1–T8)", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
-      "🔮": { name: "Rune Essence (T1–T5)", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
-      "💠": { name: "Runic Ore (T6–T8)", heal: 0, desc: "High-tier ore veined with runic energy." },
-      "💎": { name: "Gemstone (T5–T8)", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
-      "🧪": { name: "Health Flask", heal: 150, desc: "Restores 150 health immediately when consumed." },
-      "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
-      "🍖": { name: "Hearty Roast", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
-      "✨": { name: "Fishing Fragment (T7–T8)", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
-      "🕸️": { name: "Nydarax Relic (T8)", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
-      "🦇": { name: "Bat Wing (T3–T6)", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
+      "🐟": { name: "Raw Fish (T1–T3)", tier: "T1", heal: 120, desc: "Freshly caught fish. Restores +120 HP when used." },
+      "🦐": { name: "Raw Shrimp (T2–T4)", tier: "T2", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
+      "🦀": { name: "Crab Claw (T5–T6)", tier: "T5", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
+      "🪵": { name: "Timber Log (T1–T8)", tier: "T2", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
+      "🔮": { name: "Rune Essence (T1–T5)", tier: "T3", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
+      "💠": { name: "Runic Ore (T6–T8)", tier: "T6", heal: 0, desc: "High-tier ore veined with runic energy." },
+      "💎": { name: "Gemstone (T5–T8)", tier: "T6", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
+      "🧪": { name: "Health Flask", tier: "T3", heal: 150, desc: "Restores 150 health immediately when consumed." },
+      "🥩": { name: "Prime Meat", tier: "T3", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
+      "🍖": { name: "Hearty Roast", tier: "T4", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
+      "✨": { name: "Fishing Fragment (T7–T8)", tier: "T7", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
+      "🕸️": { name: "Nydarax Relic (T8)", tier: "T8", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
+      "🦇": { name: "Bat Wing (T3–T6)", tier: "T3", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
     };
 
     const wrap = document.getElementById("game-wrap");
@@ -1066,23 +1041,39 @@
       gems: 100,
       mode: "combat",
       combatFocus: "balanced",
+      offlineSkill: "combat",
+      autoEatPct: 35,
+      killStreak: 0,
+      arenaWave: 1,
+      soundEnabled: true,
+      hapticsEnabled: true,
+      leftHanded: false,
+      showMinimap: true,
+      characterPreset: { bodyColor: "#355c7d", capeColor: "#8f2424", chosen: false },
       autoLootUnlocked: false,
       lastSavedAt: Date.now(),
       slayerTask: { targetName: "Forest Fiend", needed: 4, progress: 0, rewardGold: 1600, rewardGems: 1, rewardXp: 2400 },
+      dailyContract: { icon: "🪵", needed: 25, rewardGold: 15000, rewardGems: 5, completed: false },
+      bestiaryKills: {},
+      chestsOpened: [],
+      abilityCd: { cleave: 0, surge: 0 },
+      telegraphs: [],
+      projectiles: [],
+      particles: [],
       holdingAction: false,
       actionCooldown: 0,
       mobAttackTimer: 0,
       regenTimer: 0,
       autoSaveTimer: 0,
-      player: { x: 2600, y: 6400, speed: 380, walkPhase: 0, flashUntil: 0 },
-      pet: { name: "Stovey", pct: 46, x: 2562, y: 6416, walkPhase: 0 },
+      player: { x: 2600, y: 6400, speed: 380, walkPhase: 0, flashUntil: 0, swingUntil: 0 },
+      pet: { name: "Stovey", lv: 18, pct: 46, x: 2562, y: 6416, walkPhase: 0 },
       camera: { x: 2600, y: 6400, zoom: 1.05 },
       joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v21 T1-T8, Slayer & Offline Ready!" },
-        { cls: "combat", text: "WavyJaVy: Boss phases & batch craft active" }
+        { cls: "sys", text: "Stovey: v22 Full Release Systems Ready!" },
+        { cls: "combat", text: "WavyJaVy: Telegraphs, Auto-Eat & Contracts live" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1101,7 +1092,7 @@
         { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "T1–T8 Logs (Pine/Oak/Elder/Frost)" },
         { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence (T1–T5) & 💠 Runic Ore (T6–T8)" },
         { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish (T1–T3), 🦐 Shrimp (T4) & ✨ Fragment (T7–T8)" },
-        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "4x 🪵 → 📿 Amulet of Focus (T4)" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "4x 🪵 → 🏹 Elder Longbow (T5)" },
         { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "2x 🥩 → 1x 🍖 Hearty Roast (+350 HP)" },
         { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "3x 💠 → 1x 🗡️ Umbra Fang (T7)" },
         { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368", resource: "2x 🔮 → 2x 🧪 Health Flask (+150 HP)" },
@@ -1123,16 +1114,16 @@
         { icon: "🥩", kind: "consumable", heal: 260 },
         { icon: "🐟", kind: "consumable", heal: 120 },
         { icon: "🧪", kind: "consumable", heal: 150 },
-        { icon: "🦐", kind: "consumable", heal: 90 },
-        { icon: "🦀", kind: "consumable", heal: 220 },
+        { icon: "🏹", kind: "equip" },
+        { icon: "🪄", kind: "equip" },
         { icon: "⚔️", kind: "mode", mode: "combat" }
       ],
       inventory: [
         { icon: "🐟", count: 48 }, { icon: "🦐", count: 32 }, { icon: "🦀", count: 19 },
         { icon: "🪵", count: 84 }, { icon: "🔮", count: 61 }, { icon: "💠", count: 25 },
         { icon: "💎", count: 12 }, { icon: "🧪", count: 10 }, { icon: "🥩", count: 18 },
-        { icon: "🍖", count: 12 }, { icon: "🪄", count: 1 }, { icon: "🕸️", count: 3 },
-        { icon: "🦇", count: 5 }, { icon: "✨", count: 6 }
+        { icon: "🍖", count: 12 }, { icon: "🪄", count: 1 }, { icon: "🏹", count: 1 },
+        { icon: "🕸️", count: 3 }, { icon: "🦇", count: 5 }, { icon: "✨", count: 6 }
       ],
       bank: [
         { icon: "🔮", count: 120 },
@@ -1141,12 +1132,14 @@
         { icon: "🕸️", count: 4 }
       ],
       dexEntries: [
-        { icon: "🐔", unlocked: true }, { icon: "👹", unlocked: true }, { icon: "🐲", unlocked: true },
-        { icon: "🐉", unlocked: true }, { icon: "🦀", unlocked: true }, { icon: "🐟", unlocked: true },
+        { icon: "🐔", mobName: "Chicken", unlocked: true }, { icon: "👹", mobName: "Forest Fiend", unlocked: true },
+        { icon: "🐲", mobName: "Umbra (Boss)", unlocked: true }, { icon: "🐉", mobName: "Frost Wyvern", unlocked: true },
+        { icon: "🦀", mobName: "King Crab", unlocked: true }, { icon: "🐟", unlocked: true },
         { icon: "🔮", unlocked: true }, { icon: "🪵", unlocked: true }, { icon: "💠", unlocked: true },
-        { icon: "🐺", unlocked: true }, { icon: "🗿", unlocked: true }, { icon: "🦂", unlocked: true },
-        { icon: "🦇", unlocked: true }, { icon: "🏺", unlocked: true }, { icon: "🕸️", unlocked: true },
-        { icon: "🌳", unlocked: true }, { icon: "🔥", unlocked: true }, { icon: "👑", unlocked: true }
+        { icon: "🐺", mobName: "Timber Wolf", unlocked: true }, { icon: "🗿", mobName: "Rock Demon (Boss)", unlocked: true },
+        { icon: "🦇", mobName: "War Bat (Boss)", unlocked: true }, { icon: "🏺", mobName: "Mummy Boss", unlocked: true },
+        { icon: "🕸️", mobName: "Nydarax (Boss)", unlocked: true }, { icon: "🌳", mobName: "Nature Elder (Boss)", unlocked: true },
+        { icon: "👑", unlocked: true }
       ],
       mobs: [
         { id: "c1", name: "Chicken", lv: 1, tier: "T1", x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken", isBoss: false, mechanic: "Peck" },
@@ -1185,12 +1178,47 @@
     const skillDomMap = new Map();
     let skillsListEl = null;
     let skillDetailEl = null;
+    let audioCtx = null;
+
+    function playTone(freq, dur = 0.06, type = "square", gain = 0.04) {
+      if (!game.soundEnabled) return;
+      try {
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        osc.type = type;
+        osc.frequency.value = freq;
+        g.gain.value = gain;
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start();
+        osc.stop(audioCtx.currentTime + dur);
+      } catch (_) {}
+    }
+
+    function pulseVibrate(ms = 25) {
+      if (!game.hapticsEnabled || !navigator.vibrate) return;
+      try { navigator.vibrate(ms); } catch (_) {}
+    }
+
+    function spawnParticles(x, y, color, count = 6) {
+      for (let i = 0; i < count; i++) {
+        const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
+        const spd = 35 + Math.random() * 65;
+        game.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * spd,
+          vy: Math.sin(a) * spd - 20,
+          color,
+          life: 0.45 + Math.random() * 0.25
+        });
+      }
+    }
 
     function getRegionAt(x, y) {
       for (const r of REGIONS) {
-        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) {
-          return r;
-        }
+        if (x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h) return r;
       }
       return { name: "Aros Sea", levelRange: "Open Water" };
     }
@@ -1201,14 +1229,10 @@
 
     function isOnRoadOrCamp(x, y) {
       for (const rd of ROADS) {
-        if (x >= rd.x - 16 && x <= rd.x + rd.w + 16 && y >= rd.y - 16 && y <= rd.y + rd.h + 16) {
-          return true;
-        }
+        if (x >= rd.x - 16 && x <= rd.x + rd.w + 16 && y >= rd.y - 16 && y <= rd.y + rd.h + 16) return true;
       }
       for (const tw of TOWNS) {
-        if (Math.abs(x - tw.x) <= tw.w / 2 + 24 && Math.abs(y - tw.y) <= tw.h / 2 + 24) {
-          return true;
-        }
+        if (Math.abs(x - tw.x) <= tw.w / 2 + 24 && Math.abs(y - tw.y) <= tw.h / 2 + 24) return true;
       }
       return false;
     }
@@ -1229,12 +1253,8 @@
     function movePlayerWithCollision(dx, dy) {
       const nextX = Math.max(624, Math.min(11376, game.player.x + dx));
       const nextY = Math.max(624, Math.min(10976, game.player.y + dy));
-      if (!collidesWithObstacle(nextX, game.player.y)) {
-        game.player.x = nextX;
-      }
-      if (!collidesWithObstacle(game.player.x, nextY)) {
-        game.player.y = nextY;
-      }
+      if (!collidesWithObstacle(nextX, game.player.y)) game.player.x = nextX;
+      if (!collidesWithObstacle(game.player.x, nextY)) game.player.y = nextY;
     }
 
     function clampPlayerToWorld() {
@@ -1250,6 +1270,7 @@
       game.camera.y = game.player.y;
       game.pet.x = game.player.x - 36;
       game.pet.y = game.player.y + 14;
+      playTone(520, 0.09, "triangle");
       syncPickupButton();
       updateHud();
       saveGame(false);
@@ -1259,6 +1280,7 @@
 
     function respawnPlayerAtSpawn(reason = "Respawned at Verdant Camp") {
       game.holdingAction = false;
+      game.killStreak = 0;
       actionBtn.classList.remove("holding");
       game.player.x = 2600;
       game.player.y = 6400;
@@ -1291,10 +1313,11 @@
 
     function getEffectiveStats() {
       const g = getGearBonusTotals();
+      const petBonus = Math.floor(game.pet.lv * 0.5);
       return {
-        strength: game.stats.strength + g.str,
-        accuracy: game.stats.accuracy + g.acc,
-        defence: game.stats.defence + g.def,
+        strength: game.stats.strength + g.str + petBonus,
+        accuracy: game.stats.accuracy + g.acc + petBonus,
+        defence: game.stats.defence + g.def + petBonus,
         hpBonus: game.stats.hpBonus + g.hp
       };
     }
@@ -1325,6 +1348,21 @@
       return left === 0;
     }
 
+    function tryAutoEat() {
+      if (game.autoEatPct <= 0) return;
+      if (game.hp / game.maxHp > game.autoEatPct / 100) return;
+      for (let i = 0; i < game.hotbar.length; i++) {
+        const s = game.hotbar[i];
+        if (s && s.icon && s.heal > 0 && getBagCount(s.icon) > 0) {
+          consumeFromBag(s.icon, 1);
+          game.hp = Math.min(game.maxHp, game.hp + s.heal);
+          spawnFloat(game.player.x + 28, game.player.y - 54, `AUTO-EAT +${s.heal}`, "#6ee787", 12);
+          updateHud();
+          return;
+        }
+      }
+    }
+
     function runCraftRecipe(recipeKey, batchCount = 1) {
       const rec = CRAFT_RECIPES[recipeKey];
       if (!rec) return false;
@@ -1335,11 +1373,15 @@
         pushLog("sys", `Need ${rec.inQty}x ${rec.inIcon} for ${rec.label}`);
         return false;
       }
+      const nearCamp = isOnRoadOrCamp(game.player.x, game.player.y);
+      const bonusQty = nearCamp && Math.random() < 0.25 ? 1 : 0;
       consumeFromBag(rec.inIcon, rec.inQty * crafts);
-      addInventoryItem(rec.outIcon, rec.outQty * crafts);
-      grantSkillXp(rec.skill, rec.xp * crafts);
-      spawnFloat(game.player.x, game.player.y - 68, `+${rec.outQty * crafts}x ${rec.outIcon} (+${rec.xp * crafts} XP)`, "#7ef06b", 13);
-      pushLog("sys", `${rec.label} x${crafts}: +${rec.outQty * crafts}x ${rec.outIcon}`);
+      addInventoryItem(rec.outIcon, rec.outQty * crafts + bonusQty);
+      grantSkillXp(rec.skill, rec.xp * crafts * (nearCamp ? 1.15 : 1));
+      playTone(440, 0.08, "triangle");
+      spawnParticles(game.player.x, game.player.y - 24, "#ffe07d", 7);
+      spawnFloat(game.player.x, game.player.y - 68, `+${rec.outQty * crafts + bonusQty}x ${rec.outIcon}`, "#7ef06b", 13);
+      pushLog("sys", `${rec.label} x${crafts}${nearCamp ? " (Camp +15% XP)" : ""}`);
       saveGame(false);
       updateHud();
       return true;
@@ -1361,12 +1403,14 @@
     }
 
     function advanceSlayerProgress(mobName) {
+      game.bestiaryKills[mobName] = (game.bestiaryKills[mobName] || 0) + 1;
       if (!game.slayerTask || game.slayerTask.targetName !== mobName) return;
       game.slayerTask.progress += 1;
       if (game.slayerTask.progress >= game.slayerTask.needed) {
         game.gold += game.slayerTask.rewardGold;
         game.gems += game.slayerTask.rewardGems;
         grantCombatXp(game.slayerTask.rewardXp);
+        pulseVibrate(45);
         spawnFloat(game.player.x, game.player.y - 112, `SLAYER COMPLETE! +${game.slayerTask.rewardGold}g +${game.slayerTask.rewardGems}💎`, "#7be0ff", 14);
         pushLog("sys", `Slayer Complete! +${game.slayerTask.rewardGold}g, +${game.slayerTask.rewardGems}💎`);
         rollNewSlayerTask();
@@ -1524,17 +1568,28 @@
     function buildSavePayload() {
       game.lastSavedAt = Date.now();
       return {
-        version: 21,
+        version: 22,
         lastSavedAt: game.lastSavedAt,
         baseMaxHp: game.baseMaxHp, hp: game.hp, maxHp: game.maxHp,
         level: game.level, xp: game.xp, nextXp: game.nextXp,
         gold: game.gold, gems: game.gems, mode: game.mode,
         combatFocus: game.combatFocus,
+        offlineSkill: game.offlineSkill,
+        autoEatPct: game.autoEatPct,
+        arenaWave: game.arenaWave,
+        soundEnabled: game.soundEnabled,
+        hapticsEnabled: game.hapticsEnabled,
+        leftHanded: game.leftHanded,
+        showMinimap: game.showMinimap,
+        characterPreset: game.characterPreset,
         autoLootUnlocked: game.autoLootUnlocked,
         slayerTask: game.slayerTask,
+        dailyContract: game.dailyContract,
+        bestiaryKills: game.bestiaryKills,
+        chestsOpened: game.chestsOpened,
         pendingFortPoints: game.pendingFortPoints, stats: game.stats,
         gear: game.gear, skills: game.skills, inventory: game.inventory,
-        bank: game.bank, hotbar: game.hotbar,
+        bank: game.bank, hotbar: game.hotbar, pet: game.pet,
         player: { x: game.player.x, y: game.player.y }
       };
     }
@@ -1561,11 +1616,26 @@
       if (typeof data.gems === "number") game.gems = data.gems;
       if (typeof data.mode === "string") game.mode = data.mode;
       if (typeof data.combatFocus === "string") game.combatFocus = data.combatFocus;
+      if (typeof data.offlineSkill === "string") game.offlineSkill = data.offlineSkill;
+      if (typeof data.autoEatPct === "number") game.autoEatPct = data.autoEatPct;
+      if (typeof data.arenaWave === "number") game.arenaWave = data.arenaWave;
+      if (typeof data.soundEnabled === "boolean") game.soundEnabled = data.soundEnabled;
+      if (typeof data.hapticsEnabled === "boolean") game.hapticsEnabled = data.hapticsEnabled;
+      if (typeof data.leftHanded === "boolean") game.leftHanded = data.leftHanded;
+      if (typeof data.showMinimap === "boolean") game.showMinimap = data.showMinimap;
+      if (data.characterPreset) game.characterPreset = { ...game.characterPreset, ...data.characterPreset };
       if (typeof data.autoLootUnlocked === "boolean") game.autoLootUnlocked = data.autoLootUnlocked;
       if (data.slayerTask) game.slayerTask = { ...game.slayerTask, ...data.slayerTask };
+      if (data.dailyContract) game.dailyContract = { ...game.dailyContract, ...data.dailyContract };
+      if (data.bestiaryKills) game.bestiaryKills = { ...data.bestiaryKills };
+      if (Array.isArray(data.chestsOpened)) {
+        game.chestsOpened = data.chestsOpened;
+        TREASURE_CHESTS.forEach((c) => { if (game.chestsOpened.includes(c.id)) c.opened = true; });
+      }
       if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
       if (data.stats) game.stats = { ...game.stats, ...data.stats };
       if (data.gear) game.gear = { ...game.gear, ...data.gear };
+      if (data.pet) game.pet = { ...game.pet, ...data.pet };
       if (Array.isArray(data.skills)) {
         data.skills.forEach((savedSk) => {
           const match = game.skills.find((s) => s.id === savedSk.id);
@@ -1590,11 +1660,17 @@
         const awaySec = Math.min(28800, Math.max(0, Math.floor((Date.now() - data.lastSavedAt) / 1000)));
         if (awaySec >= 30) {
           const ticks = Math.floor(awaySec / 10);
-          const offGold = ticks * 14;
-          const offXp = ticks * 22;
-          game.gold += offGold;
-          grantCombatXp(offXp);
-          pushLog("sys", `Away ${Math.floor(awaySec / 60)}m: +${offGold}g, +${offXp} XP`);
+          if (game.offlineSkill === "combat") {
+            const offGold = ticks * 14;
+            const offXp = ticks * 22;
+            game.gold += offGold;
+            grantCombatXp(offXp);
+            pushLog("sys", `Away ${Math.floor(awaySec / 60)}m Combat: +${offGold}g, +${offXp} XP`);
+          } else {
+            const skXp = ticks * 25;
+            grantSkillXp(game.offlineSkill, skXp);
+            pushLog("sys", `Away ${Math.floor(awaySec / 60)}m ${game.offlineSkill}: +${skXp} XP`);
+          }
         }
       }
     }
@@ -1615,6 +1691,12 @@
 
     loadGame();
     syncMaxHp();
+
+    function applyPreferences() {
+      document.body.classList.toggle("left-handed", !!game.leftHanded);
+      document.getElementById("minimap-wrap").classList.toggle("hidden", !game.showMinimap);
+    }
+    applyPreferences();
 
     window.addEventListener("pagehide", () => saveGame(false));
     window.addEventListener("beforeunload", () => saveGame(false));
@@ -1659,7 +1741,12 @@
       else if (game.combatFocus === "ranged") game.stats.aim += 0.08;
 
       const petXpGain = Math.max(1, Math.floor(amount / 5));
-      game.pet.pct = (game.pet.pct + Math.min(25, Math.max(2, Math.round(petXpGain / 50)))) % 100;
+      game.pet.pct += Math.min(25, Math.max(2, Math.round(petXpGain / 50)));
+      if (game.pet.pct >= 100) {
+        game.pet.pct %= 100;
+        game.pet.lv = Math.min(100, game.pet.lv + 1);
+        spawnFloat(game.pet.x, game.pet.y - 44, `Stovey Lv ${game.pet.lv}!`, "#b7f78a", 13);
+      }
       while (game.xp >= game.nextXp && game.level < MAX_COMBAT_LEVEL) {
         game.xp -= game.nextXp;
         game.level += 1;
@@ -1668,6 +1755,8 @@
         game.baseMaxHp += 25;
         syncMaxHp();
         game.hp = game.maxHp;
+        playTone(660, 0.14, "triangle");
+        pulseVibrate(60);
         spawnFloat(game.player.x, game.player.y - 102, `Level ${game.level}! (+2 Pts)`, "#7ef06b", 15);
       }
       if (game.level >= MAX_COMBAT_LEVEL) game.xp = game.nextXp;
@@ -1685,10 +1774,12 @@
     function grantSkillXp(skillId, amount) {
       const sk = game.skills.find((s) => s.id === skillId);
       if (!sk || sk.level >= MAX_SKILL_LEVEL) return;
-      sk.xp += amount;
+      sk.xp += Math.round(amount);
       while (sk.xp >= sk.nextXp && sk.level < MAX_SKILL_LEVEL) {
         sk.xp -= sk.nextXp;
         sk.level += 1;
+        playTone(600, 0.12, "triangle");
+        pulseVibrate(40);
         spawnFloat(game.player.x, game.player.y - 96, `${sk.name} Lv ${sk.level}!`, "#7ef06b");
       }
       if (sk.level >= MAX_SKILL_LEVEL) sk.xp = sk.nextXp;
@@ -1714,19 +1805,14 @@
 
     function triggerHotbarSlot(slotIdx) {
       if (slotIdx < 0 || slotIdx >= game.hotbar.length) return;
-
       if (game.bindingHotbarIcon) {
         const icon = game.bindingHotbarIcon;
         game.bindingHotbarIcon = null;
         const det = ITEM_DETAILS[icon];
         const spec = GEAR_CATALOG[icon];
-        if (det && det.heal) {
-          game.hotbar[slotIdx] = { icon, kind: "consumable", heal: det.heal };
-        } else if (spec) {
-          game.hotbar[slotIdx] = { icon, kind: "equip" };
-        } else {
-          game.hotbar[slotIdx] = { icon, kind: "item" };
-        }
+        if (det && det.heal) game.hotbar[slotIdx] = { icon, kind: "consumable", heal: det.heal };
+        else if (spec) game.hotbar[slotIdx] = { icon, kind: "equip" };
+        else game.hotbar[slotIdx] = { icon, kind: "item" };
         saveGame(false);
         updateHud();
         pushLog("sys", `Added ${icon} to Hotbar ${slotIdx + 1}`);
@@ -1735,23 +1821,17 @@
 
       const slot = game.hotbar[slotIdx];
       if (!slot || !slot.icon || slot.kind === "empty") return;
-
       if (slot.kind === "mode") {
         setGameMode(slot.mode || "combat", slot.icon);
         spawnFloat(game.player.x, game.player.y - 72, "Combat Mode", "#ffd966", 13);
         return;
       }
-
       if (slot.kind === "equip") {
         const bagIdx = game.inventory.findIndex((it) => it && it.icon === slot.icon && it.count > 0);
-        if (bagIdx >= 0) {
-          equipInventoryIndex(bagIdx);
-        } else {
-          spawnFloat(game.player.x, game.player.y - 72, `No ${slot.icon} in bag`, "#ff9e64", 13);
-        }
+        if (bagIdx >= 0) equipInventoryIndex(bagIdx);
+        else spawnFloat(game.player.x, game.player.y - 72, `No ${slot.icon} in bag`, "#ff9e64", 13);
         return;
       }
-
       const det = ITEM_DETAILS[slot.icon];
       const healAmt = slot.heal || (det ? det.heal : 0);
       if (healAmt > 0) {
@@ -1761,6 +1841,7 @@
           return;
         }
         game.hp = Math.min(game.maxHp, game.hp + healAmt);
+        playTone(480, 0.06, "sine");
         spawnFloat(game.player.x + 28, game.player.y - 54, `+${healAmt} HP`, "#6ee787", 13);
         saveGame(false);
         updateHud();
@@ -1770,6 +1851,41 @@
       }
     }
 
+    function triggerAbility(kind) {
+      const now = performance.now();
+      const eff = getEffectiveStats();
+      if (kind === "cleave") {
+        if (game.abilityCd.cleave > 0) return;
+        const targets = game.mobs.filter((m) => m.respawnAt <= now && Math.hypot(m.x - game.player.x, m.y - game.player.y) < 190).slice(0, 3);
+        if (!targets.length) {
+          spawnFloat(game.player.x, game.player.y - 72, "No targets for Cleave", "#fff2cc", 12);
+          return;
+        }
+        game.abilityCd.cleave = 6;
+        game.player.swingUntil = now + 220;
+        playTone(300, 0.09, "sawtooth");
+        targets.forEach((t) => {
+          const dmg = 140 + Math.floor(eff.strength * 0.65);
+          damageMob(t, dmg, true, now);
+        });
+      } else if (kind === "surge") {
+        if (game.abilityCd.surge > 0) return;
+        const target = game.mobs.find((m) => m.respawnAt <= now && Math.hypot(m.x - game.player.x, m.y - game.player.y) < 220);
+        if (!target) {
+          spawnFloat(game.player.x, game.player.y - 72, "No target for Surge", "#fff2cc", 12);
+          return;
+        }
+        game.abilityCd.surge = 9;
+        playTone(720, 0.11, "triangle");
+        game.projectiles.push({ x: game.player.x, y: game.player.y - 22, tx: target.x, ty: target.y - 20, icon: "⚡", life: 0.25 });
+        const dmg = 230 + Math.floor((eff.strength + game.stats.spellpower) * 0.7);
+        damageMob(target, dmg, true, now);
+      }
+    }
+
+    document.getElementById("ab-cleave").onclick = () => triggerAbility("cleave");
+    document.getElementById("ab-surge").onclick = () => triggerAbility("surge");
+
     window.addEventListener("keydown", (e) => {
       if (e.key === "Escape" && game.bindingHotbarIcon) {
         cancelBindMode(false);
@@ -1777,9 +1893,9 @@
       }
       if (game.activeModal || game.inspectedIdx !== null) return;
       const num = Number(e.key);
-      if (num >= 1 && num <= 7) {
-        triggerHotbarSlot(num - 1);
-      }
+      if (num >= 1 && num <= 7) triggerHotbarSlot(num - 1);
+      if (e.key === "q" || e.key === "Q") triggerAbility("cleave");
+      if (e.key === "e" || e.key === "E") triggerAbility("surge");
     });
 
     function px(x, y, w, h, fill) {
@@ -1796,7 +1912,7 @@
       }
     }
 
-    function drawTerrainAndRoads() {
+    function drawTerrainAndRoads(now) {
       for (const r of REGIONS) {
         ctx.fillStyle = r.ground;
         ctx.fillRect(r.x, r.y, r.w, r.h);
@@ -1836,7 +1952,7 @@
       for (const tw of TOWNS) {
         drawPixelRect(tw.x - tw.w / 2, tw.y - tw.h / 2, tw.w, tw.h, "#9c8d7a", "#3d3326", 4);
         drawPixelRect(tw.x - 35, tw.y - 90, 70, 38, "#c78b36", "#3d220c", 3);
-        ctx.font = "bold 12px monospace";
+        ctx.font = "bold 11px monospace";
         ctx.textAlign = "center";
         ctx.fillStyle = "#fff3d1";
         ctx.fillText(tw.label, tw.x, tw.y - 100);
@@ -1848,6 +1964,30 @@
         ctx.textAlign = "center";
         ctx.fillStyle = "#e0c8ff";
         ctx.fillText(pt.label, pt.x, pt.y - 28);
+      }
+
+      for (const ch of TREASURE_CHESTS) {
+        drawPixelRect(ch.x - 14, ch.y - 10, 28, 20, ch.opened ? "#5c4a38" : "#d49b35", "#2b1808", 2);
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = ch.opened ? "#b5a694" : "#ffe07d";
+        ctx.fillText(ch.opened ? "Opened" : "🎁 Chest", ch.x, ch.y - 16);
+      }
+
+      for (const tg of game.telegraphs) {
+        const pct = 1 - Math.max(0, (tg.until - now) / tg.dur);
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 70, 70, 0.9)";
+        ctx.fillStyle = "rgba(255, 70, 70, 0.22)";
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, tg.r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.arc(tg.x, tg.y, tg.r * pct, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
       }
     }
 
@@ -2014,7 +2154,7 @@
     function drawPet(pet) {
       const bob = Math.sin(pet.walkPhase) * 2;
       px(pet.x - 10, pet.y - 2, 20, 5, "rgba(0,0,0,0.3)");
-      drawPixelRect(pet.x - 9, pet.y - 18 + bob, 18, 16, "#3a8f54", "#122418", 2);
+      drawPixelRect(pet.x - 9, pet.y - 18 + bob, 18, 16, pet.lv >= 20 ? "#47b56a" : "#3a8f54", "#122418", 2);
       px(pet.x - 6, pet.y - 22 + bob, 4, 5, "#74d680");
       px(pet.x + 2, pet.y - 22 + bob, 4, 5, "#74d680");
       px(pet.x - 5, pet.y - 14 + bob, 3, 3, "#ffe680");
@@ -2023,7 +2163,7 @@
       ctx.font = "bold 11px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = "#b7f78a";
-      ctx.fillText(`${pet.name} ${pet.pct}%`, pet.x, pet.y - 27 + bob);
+      ctx.fillText(`${pet.name} Lv${pet.lv} (${pet.pct}%)`, pet.x, pet.y - 27 + bob);
     }
 
     function drawPlayer(p, now) {
@@ -2033,8 +2173,8 @@
       px(p.x - 12, p.y - 2, 24, 6, "rgba(0,0,0,0.35)");
       drawPixelRect(p.x - 8, p.y - 8 + stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
       drawPixelRect(p.x + 2, p.y - 8 - stride * 0.4, 6, 8, "#3b2616", "#14100c", 2);
-      px(p.x - 11, p.y - 23 + bob, 22, 15, "#8f2424");
-      drawPixelRect(p.x - 10, p.y - 23 + bob, 20, 16, hitFlash ? "#ff8585" : "#355c7d", "#14100c", 2);
+      px(p.x - 11, p.y - 23 + bob, 22, 15, game.characterPreset.capeColor || "#8f2424");
+      drawPixelRect(p.x - 10, p.y - 23 + bob, 20, 16, hitFlash ? "#ff8585" : (game.characterPreset.bodyColor || "#355c7d"), "#14100c", 2);
       px(p.x - 6, p.y - 21 + bob, 12, 6, "#588bae");
       drawPixelRect(p.x - 16, p.y - 22 + bob, 7, 12, "#8c9ba8", "#14100c", 2);
       px(p.x - 14, p.y - 20 + bob, 3, 8, "#d4af37");
@@ -2046,12 +2186,54 @@
       px(p.x - 5, p.y - 30 + bob, 2, 3, "#14100c");
       px(p.x + 3, p.y - 30 + bob, 2, 3, "#14100c");
 
+      if (p.swingUntil > now) {
+        ctx.save();
+        ctx.strokeStyle = "rgba(255, 240, 150, 0.85)";
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(p.x + 10, p.y - 22, 26, -0.9, 1.1);
+        ctx.stroke();
+        ctx.restore();
+      }
+
       ctx.font = "bold 12px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = "#7ef06b";
       ctx.fillText("WavyJaVy", p.x, p.y - 57 + bob);
       ctx.fillStyle = "#ffffff";
       ctx.fillText(String(game.level), p.x, p.y - 45 + bob);
+    }
+
+    function drawMinimap() {
+      if (!game.showMinimap) return;
+      const mc = document.getElementById("minimap-canvas");
+      if (!mc) return;
+      const mctx = mc.getContext("2d");
+      mctx.clearRect(0, 0, 78, 78);
+      mctx.fillStyle = "#204028";
+      mctx.fillRect(0, 0, 78, 78);
+      const scale = 0.055;
+      for (const pr of game.props) {
+        const dx = (pr.x - game.player.x) * scale + 39;
+        const dy = (pr.y - game.player.y) * scale + 39;
+        if (Math.hypot(dx - 39, dy - 39) < 35) {
+          mctx.fillStyle = "#7be0ff";
+          mctx.fillRect(dx - 1, dy - 1, 3, 3);
+        }
+      }
+      for (const m of game.mobs) {
+        if (m.respawnAt > performance.now()) continue;
+        const dx = (m.x - game.player.x) * scale + 39;
+        const dy = (m.y - game.player.y) * scale + 39;
+        if (Math.hypot(dx - 39, dy - 39) < 35) {
+          mctx.fillStyle = m.isBoss ? "#ff5252" : "#ffe07d";
+          mctx.fillRect(dx - 2, dy - 2, 4, 4);
+        }
+      }
+      mctx.fillStyle = "#7ef06b";
+      mctx.beginPath();
+      mctx.arc(39, 39, 3.5, 0, Math.PI * 2);
+      mctx.fill();
     }
 
     function drawWorld(now) {
@@ -2063,7 +2245,7 @@
       ctx.scale(game.camera.zoom, game.camera.zoom);
       ctx.translate(-game.camera.x, -game.camera.y);
 
-      drawTerrainAndRoads();
+      drawTerrainAndRoads(now);
       drawGroundDrops(now);
 
       const viewR = 950;
@@ -2086,6 +2268,19 @@
       ].sort((a, b) => a.y - b.y);
 
       for (const it of items) it.draw();
+
+      for (const pj of game.projectiles) {
+        const pct = 1 - Math.max(0, pj.life / 0.25);
+        const cx = pj.x + (pj.tx - pj.x) * pct;
+        const cy = pj.y + (pj.ty - pj.y) * pct;
+        ctx.font = "18px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(pj.icon, cx, cy);
+      }
+
+      for (const ptc of game.particles) {
+        px(ptc.x, ptc.y, 4, 4, ptc.color);
+      }
 
       for (const fl of game.floating) {
         ctx.font = `bold ${fl.size}px monospace`;
@@ -2111,6 +2306,8 @@
         ctx.fill();
         ctx.restore();
       }
+
+      drawMinimap();
     }
 
     function getNearbyDrop() {
@@ -2126,6 +2323,7 @@
     function collectNearbyDrop(drop) {
       if (!drop) return;
       addInventoryItem(drop.icon, 1);
+      playTone(580, 0.05, "sine");
       spawnFloat(drop.x, drop.y - 28, `+1 ${drop.icon}`, "#7ef06b", 13);
       pushLog("sys", `Picked up ${drop.icon}`);
       game.groundDrops = game.groundDrops.filter((item) => item.id !== drop.id);
@@ -2154,9 +2352,65 @@
       if (near) collectNearbyDrop(near);
     };
 
+    function damageMob(target, dmg, critRoll, now) {
+      target.hp -= dmg;
+      target.flashUntil = now + 110;
+      spawnParticles(target.x, target.y - 20, critRoll ? "#ffe07d" : "#ff6b6b", critRoll ? 8 : 5);
+      spawnFloat(target.x, target.y - 52, critRoll ? `CRIT ${dmg}!` : String(dmg), critRoll ? "#ffe07d" : "#ff4d4d", critRoll ? 17 : 16);
+
+      if (target.hp <= 0) {
+        target.hp = target.maxHp;
+        target.respawnAt = now + (target.isBoss ? 5000 : 3500);
+        game.killStreak += 1;
+        const streakMult = 1 + Math.min(0.25, game.killStreak * 0.02);
+        const goldGain = Math.round(target.gold * streakMult);
+        const xpGain = Math.round(target.xp * streakMult);
+        game.gold += goldGain;
+        grantCombatXp(xpGain);
+        unlockDexIcon(target.dropIcon);
+        advanceSlayerProgress(target.name);
+        if (target.isBoss) {
+          game.gems += 2;
+          game.arenaWave += 1;
+          pulseVibrate(45);
+          spawnFloat(target.x, target.y - 90, `BOSS DROP ${target.dropIcon} +2💎`, "#7be0ff", 14);
+        }
+        const dropOffset = (game.groundDrops.length % 3 - 1) * 14;
+        game.groundDrops.push({
+          id: `${target.id}_${now}_${Math.random()}`,
+          icon: target.dropIcon,
+          x: target.x + dropOffset,
+          y: target.y + 4
+        });
+        spawnFloat(target.x + dropOffset, target.y - 72, `+${goldGain}`, "#ffd966", 14);
+        spawnFloat(game.player.x - 32, game.player.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
+        pushLog("combat", `Defeated ${target.name} ${target.lv} (+${goldGain}g, streak x${game.killStreak})`);
+        syncPickupButton();
+        updateHud();
+        saveGame(false);
+      }
+    }
+
     function runActionTick(now) {
       const p = game.player;
       const eff = getEffectiveStats();
+
+      for (const ch of TREASURE_CHESTS) {
+        if (!ch.opened && Math.hypot(ch.x - p.x, ch.y - p.y) < 55) {
+          ch.opened = true;
+          game.chestsOpened.push(ch.id);
+          game.gold += ch.gold;
+          game.gems += ch.gems;
+          addInventoryItem(ch.icon, 1);
+          playTone(680, 0.14, "triangle");
+          pulseVibrate(50);
+          spawnFloat(ch.x, ch.y - 34, `${ch.label}: +${ch.gems}💎 +${ch.icon}`, "#ffe07d", 14);
+          pushLog("sys", `Opened ${ch.label}! +${ch.gold.toLocaleString()}g, +${ch.gems}💎, +1 ${ch.icon}`);
+          saveGame(false);
+          updateHud();
+          return;
+        }
+      }
 
       for (const pt of PORTALS) {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) < 55) {
@@ -2181,6 +2435,8 @@
         if (closestFish) {
           addInventoryItem(closestFish.itemIcon, 1);
           grantSkillXp("fishing", closestFish.xpGain);
+          playTone(420, 0.05, "sine");
+          spawnParticles(closestFish.x, closestFish.y, "#7be0ff", 5);
           spawnFloat(closestFish.x, closestFish.y - 44, `+1 ${closestFish.itemIcon} (+${closestFish.xpGain} XP)`, "#7be0ff", 13);
           updateHud();
         } else {
@@ -2200,6 +2456,8 @@
         if (closestProp) {
           addInventoryItem(closestProp.itemIcon, 1);
           grantSkillXp(game.mode, closestProp.xpGain);
+          playTone(game.mode === "mining" ? 540 : 280, 0.05, "square");
+          spawnParticles(closestProp.x, closestProp.y - 18, game.mode === "mining" ? "#a8f0ff" : "#8c572b", 5);
           const rolls = Math.floor(Math.random() * 8) + 1;
           spawnFloat(closestProp.x, closestProp.y - 54, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966", 13);
           if (rolls === 1) closestProp.depletedUntil = now + 4500;
@@ -2223,42 +2481,22 @@
         return;
       }
 
+      const wSpec = game.gear.weapon ? GEAR_CATALOG[game.gear.weapon.icon] : null;
+      p.swingUntil = now + 180;
+      playTone(wSpec && wSpec.proj ? 510 : 240, 0.05, "square");
+      if (wSpec && wSpec.proj) {
+        game.projectiles.push({ x: p.x, y: p.y - 22, tx: target.x, ty: target.y - 20, icon: wSpec.proj, life: 0.22 });
+      }
+
       const hitChance = Math.min(0.99, 0.75 + eff.accuracy * 0.002);
       if (Math.random() > hitChance) {
         spawnFloat(target.x, target.y - 56, "Miss", "#d8d8d8", 13);
         return;
       }
+      const masteryBonus = 1 + Math.min(0.15, (game.bestiaryKills[target.name] || 0) * 0.005);
       const critRoll = target.isBoss && Math.random() < 0.25;
-      const dmg = (115 + Math.floor(eff.strength * 0.5) + Math.floor(Math.random() * 95)) * (critRoll ? 2 : 1);
-      target.hp -= dmg;
-      target.flashUntil = now + 110;
-      spawnFloat(target.x, target.y - 52, critRoll ? `CRIT ${dmg}!` : String(dmg), critRoll ? "#ffe07d" : "#ff4d4d", critRoll ? 17 : 16);
-
-      if (target.hp <= 0) {
-        target.hp = target.maxHp;
-        target.respawnAt = now + (target.isBoss ? 5000 : 3500);
-        game.gold += target.gold;
-        grantCombatXp(target.xp);
-        unlockDexIcon(target.dropIcon);
-        advanceSlayerProgress(target.name);
-        if (target.isBoss) {
-          game.gems += 2;
-          spawnFloat(target.x, target.y - 90, `BOSS DROP ${target.dropIcon} +2💎`, "#7be0ff", 14);
-        }
-        const dropOffset = (game.groundDrops.length % 3 - 1) * 14;
-        game.groundDrops.push({
-          id: `${target.id}_${now}_${Math.random()}`,
-          icon: target.dropIcon,
-          x: target.x + dropOffset,
-          y: target.y + 4
-        });
-        spawnFloat(target.x + dropOffset, target.y - 72, `+${target.gold}`, "#ffd966", 14);
-        spawnFloat(p.x - 32, p.y - 76, `+${target.xp.toLocaleString()} XP`, "#ffe07d", 13);
-        pushLog("combat", `Defeated ${target.name} ${target.lv} (+${target.gold}g, drop ${target.dropIcon})`);
-        syncPickupButton();
-        updateHud();
-        saveGame(false);
-      }
+      const dmg = Math.round((115 + Math.floor(eff.strength * 0.5) + Math.floor(Math.random() * 95)) * masteryBonus * (critRoll ? 2 : 1));
+      damageMob(target, dmg, critRoll, now);
     }
 
     const actionBtn = document.getElementById("action-btn");
@@ -2281,7 +2519,8 @@
 
     canvas.addEventListener("pointerdown", (e) => {
       cancelBindMode(true);
-      if (e.clientX < canvas.width * 0.55) {
+      const onJoySide = game.leftHanded ? (e.clientX > canvas.width * 0.45) : (e.clientX < canvas.width * 0.55);
+      if (onJoySide) {
         game.joy.active = true;
         game.joy.baseX = e.clientX;
         game.joy.baseY = e.clientY;
@@ -2310,7 +2549,7 @@
 
     function updateZoneBanner() {
       const reg = getCurrentRegion();
-      const routeTag = isOnRoadOrCamp(game.player.x, game.player.y) ? " • Road/Camp" : "";
+      const routeTag = isOnRoadOrCamp(game.player.x, game.player.y) ? " • Camp/Road" : "";
       document.getElementById("zone-name").textContent = `${reg.name}${routeTag}`;
       document.getElementById("zone-coords").textContent = `${Math.round(game.player.x)}, ${Math.round(game.player.y)}`;
     }
@@ -2320,9 +2559,7 @@
       const slotEls = hb.querySelectorAll(".slot");
       for (let i = 0; i < slotEls.length; i++) {
         const rect = slotEls[i].getBoundingClientRect();
-        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) {
-          return i;
-        }
+        if (clientX >= rect.left && clientX <= rect.right && clientY >= rect.top && clientY <= rect.bottom) return i;
       }
       return -1;
     }
@@ -2339,6 +2576,7 @@
       document.getElementById("lv-pill").textContent = `Lv ${game.level}`;
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
+      document.getElementById("arena-badge-txt").textContent = `WAVE ${game.arenaWave}`;
       if (game.slayerTask) {
         document.getElementById("slayer-badge-txt").textContent = `${game.slayerTask.progress}/${game.slayerTask.needed}`;
       }
@@ -2350,7 +2588,6 @@
       game.hotbar.forEach((slot, idx) => {
         const el = document.createElement("div");
         el.className = `slot${game.bindingHotbarIcon ? " bind-target" : ""}`;
-        el.title = slot && slot.icon ? `Hotbar ${idx + 1}: Drag to move/clear or hold to clear` : `Hotbar ${idx + 1} (Empty)`;
         let badge = "";
         if (slot && slot.icon && (slot.kind === "consumable" || slot.kind === "equip" || slot.kind === "item")) {
           const bagQty = getBagCount(slot.icon);
@@ -2400,12 +2637,8 @@
       game.hotbarDrag.overIdx = targetIdx;
       clearHotbarDragClasses();
       const slotEls = document.querySelectorAll("#hotbar .slot");
-      if (game.hotbarDrag.fromIdx !== null && slotEls[game.hotbarDrag.fromIdx]) {
-        slotEls[game.hotbarDrag.fromIdx].classList.add("drag-src");
-      }
-      if (targetIdx >= 0 && targetIdx !== game.hotbarDrag.fromIdx && slotEls[targetIdx]) {
-        slotEls[targetIdx].classList.add("drag-over");
-      }
+      if (game.hotbarDrag.fromIdx !== null && slotEls[game.hotbarDrag.fromIdx]) slotEls[game.hotbarDrag.fromIdx].classList.add("drag-src");
+      if (targetIdx >= 0 && targetIdx !== game.hotbarDrag.fromIdx && slotEls[targetIdx]) slotEls[targetIdx].classList.add("drag-over");
     });
 
     window.addEventListener("pointerup", (e) => {
@@ -2425,18 +2658,14 @@
         triggerHotbarSlot(fromIdx);
         return;
       }
-
       if (targetIdx >= 0 && targetIdx !== fromIdx) {
         swapHotbarSlots(fromIdx, targetIdx);
         return;
       }
-
       const outsideHotbar =
         e.clientX < hbRect.left || e.clientX > hbRect.right ||
         e.clientY < hbRect.top || e.clientY > hbRect.bottom;
-      if (outsideHotbar) {
-        clearHotbarSlot(fromIdx, true);
-      }
+      if (outsideHotbar) clearHotbarSlot(fromIdx, true);
     });
 
     const backdrop = document.getElementById("modal-backdrop");
@@ -2482,17 +2711,14 @@
       }
 
       const boundSlotIdx = game.hotbar.findIndex((s) => s && s.icon === item.icon);
-
       const primaryBtnHtml = spec
         ? `<button class="card-btn primary" id="card-primary-btn">Equip</button>`
         : (det && det.heal)
           ? `<button class="card-btn primary" id="card-primary-btn">Drink</button>`
           : `<button class="card-btn inspect" id="card-inspect-btn">Inspect</button>`;
-
       const extraInspectBtn = (spec || (det && det.heal))
         ? `<button class="card-btn inspect" id="card-inspect-btn">Inspect</button>`
         : "";
-
       const unbindBtn = boundSlotIdx >= 0
         ? `<button class="card-btn drop" id="card-unbind-btn">Remove Bar ${boundSlotIdx + 1}</button>`
         : "";
@@ -2675,9 +2901,7 @@
     function closeModal(keepBinding = false) {
       closeItemCard();
       game.movingFromIdx = null;
-      if (!keepBinding) {
-        game.bindingHotbarIcon = null;
-      }
+      if (!keepBinding) game.bindingHotbarIcon = null;
       updateHud();
       game.activeModal = null;
       skillsListEl = null;
@@ -2796,36 +3020,63 @@
       skillsListEl = null;
       skillDetailEl = null;
       if (game.activeModal === "slayer") {
-        modalTitle.textContent = "Slayer Bounties";
+        modalTitle.textContent = "Slayer Tasks & Daily Contracts";
         const t = game.slayerTask;
+        const dc = game.dailyContract;
+        const haveContract = getBagCount(dc.icon);
         modalBody.innerHTML = `
-          <div class="stat-card">
+          <div class="stat-card" style="margin-bottom:8px;">
             <strong>Active Slayer Assignment</strong>
-            <div style="margin:8px 0; font-size:13px; font-weight:900;">
-              Defeat ${t.targetName}: ${t.progress} / ${t.needed}
-            </div>
+            <div style="margin:6px 0; font-size:13px; font-weight:900;">Defeat ${t.targetName}: ${t.progress} / ${t.needed}</div>
             <div class="shop-sub">Reward: 🪙 ${t.rewardGold.toLocaleString()} • 💎 ${t.rewardGems} • ⭐ ${t.rewardXp.toLocaleString()} XP</div>
             <div class="action-row">
               <button class="btn-reset" id="reroll-slayer-btn">Reroll Task (1,000g)</button>
             </div>
           </div>
+          <div class="stat-card">
+            <strong>Daily Supply Contract</strong>
+            <div style="margin:6px 0; font-size:12.5px; font-weight:900;">Deliver ${dc.needed}x ${dc.icon} (Have ${haveContract})</div>
+            <div class="shop-sub">Reward: 🪙 ${dc.rewardGold.toLocaleString()} • 💎 ${dc.rewardGems}</div>
+            <div class="action-row">
+              <button class="btn-apply" id="deliver-contract-btn">${dc.completed ? "Completed Today" : "Deliver Contract"}</button>
+            </div>
+          </div>
         `;
         document.getElementById("reroll-slayer-btn").onclick = () => {
-          if (game.gold < 1000) {
-            pushLog("sys", "Need 1,000g to reroll Slayer task.");
-            return;
-          }
+          if (game.gold < 1000) return pushLog("sys", "Need 1,000g to reroll Slayer task.");
           game.gold -= 1000;
           rollNewSlayerTask();
           renderModal();
         };
+        document.getElementById("deliver-contract-btn").onclick = () => {
+          if (dc.completed) return;
+          if (!consumeFromBag(dc.icon, dc.needed)) return pushLog("sys", `Need ${dc.needed}x ${dc.icon}`);
+          dc.completed = true;
+          game.gold += dc.rewardGold;
+          game.gems += dc.rewardGems;
+          saveGame(false);
+          updateHud();
+          renderModal();
+          pushLog("sys", `Contract Complete! +${dc.rewardGold.toLocaleString()}g, +${dc.rewardGems}💎`);
+        };
       } else if (game.activeModal === "backup") {
-        modalTitle.textContent = "Save Export / Import";
+        modalTitle.textContent = "Settings, Look & Save Backup";
         const jsonStr = JSON.stringify(buildSavePayload());
         modalBody.innerHTML = `
+          <div class="stat-card" style="margin-bottom:8px;">
+            <strong>Mobile UX, Appearance & Offline Focus</strong>
+            <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="toggle-sound">Sound: ${game.soundEnabled ? "ON" : "OFF"}</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="toggle-haptics">Vibrate: ${game.hapticsEnabled ? "ON" : "OFF"}</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="toggle-hand">HUD: ${game.leftHanded ? "Left-Hand" : "Right-Hand"}</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="toggle-minimap">Minimap: ${game.showMinimap ? "ON" : "OFF"}</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="cycle-autoeat">Auto-Eat: ${game.autoEatPct}% HP</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="cycle-offline">Offline: ${game.offlineSkill.toUpperCase()}</button>
+              <button class="mini-btn" style="width:auto; padding:0 8px;" id="cycle-outfit">Outfit Tint</button>
+            </div>
+          </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v21)</strong>
-            <p class="shop-sub">Copy this string to back up your progress or paste a save below to restore.</p>
+            <strong>Backup Save JSON (v22)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -2833,11 +3084,42 @@
             </div>
           </div>
         `;
+        document.getElementById("toggle-sound").onclick = () => { game.soundEnabled = !game.soundEnabled; saveGame(false); renderModal(); };
+        document.getElementById("toggle-haptics").onclick = () => { game.hapticsEnabled = !game.hapticsEnabled; saveGame(false); renderModal(); };
+        document.getElementById("toggle-hand").onclick = () => { game.leftHanded = !game.leftHanded; applyPreferences(); saveGame(false); renderModal(); };
+        document.getElementById("toggle-minimap").onclick = () => { game.showMinimap = !game.showMinimap; applyPreferences(); saveGame(false); renderModal(); };
+        document.getElementById("cycle-autoeat").onclick = () => {
+          const opts = [0, 25, 35, 50];
+          game.autoEatPct = opts[(opts.indexOf(game.autoEatPct) + 1) % opts.length];
+          saveGame(false);
+          renderModal();
+        };
+        document.getElementById("cycle-offline").onclick = () => {
+          const opts = ["combat", "woodcutting", "mining", "fishing"];
+          game.offlineSkill = opts[(opts.indexOf(game.offlineSkill) + 1) % opts.length];
+          saveGame(false);
+          renderModal();
+        };
+        document.getElementById("cycle-outfit").onclick = () => {
+          const palettes = [
+            ["#355c7d", "#8f2424"],
+            ["#2f6f4e", "#b5852a"],
+            ["#5d3c7d", "#2c6b8f"],
+            ["#7a2e2e", "#2b2b2b"]
+          ];
+          const curIdx = palettes.findIndex((p) => p[0] === game.characterPreset.bodyColor);
+          const next = palettes[(curIdx + 1) % palettes.length];
+          game.characterPreset.bodyColor = next[0];
+          game.characterPreset.capeColor = next[1];
+          saveGame(false);
+          renderModal();
+        };
         document.getElementById("force-save-btn").onclick = () => saveGame(true);
         document.getElementById("import-save-btn").onclick = () => {
           try {
             const parsed = JSON.parse(document.getElementById("save-json-box").value.trim());
             applySaveData(parsed);
+            applyPreferences();
             syncMaxHp();
             saveGame(true);
             updateHud();
@@ -2895,16 +3177,10 @@
             if (!shopItem) return;
             if (shopItem.id === "magnet_upgrade" && game.autoLootUnlocked) return;
             if (shopItem.costGems > 0) {
-              if (game.gems < shopItem.costGems) {
-                pushLog("sys", "Not enough gems.");
-                return;
-              }
+              if (game.gems < shopItem.costGems) return pushLog("sys", "Not enough gems.");
               game.gems -= shopItem.costGems;
             } else {
-              if (game.gold < shopItem.costGold) {
-                pushLog("sys", "Not enough gold.");
-                return;
-              }
+              if (game.gold < shopItem.costGold) return pushLog("sys", "Not enough gold.");
               game.gold -= shopItem.costGold;
             }
             if (shopItem.id === "magnet_upgrade") {
@@ -2928,8 +3204,10 @@
         const cells = Array.from({ length: 24 }, (_, i) => {
           const item = game.inventory[i];
           const spec = item ? GEAR_CATALOG[item.icon] : null;
+          const det = item ? ITEM_DETAILS[item.icon] : null;
+          const tierClass = spec ? spec.tier.toLowerCase() : (det && det.tier ? det.tier.toLowerCase() : "");
           const isSrc = isMoving && game.movingFromIdx === i;
-          return `<div class="inv-cell ${spec ? "equippable" : ""} ${isSrc ? "moving-src" : ""}" data-inv-idx="${i}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
+          return `<div class="inv-cell ${tierClass} ${isSrc ? "moving-src" : ""}" data-inv-idx="${i}">${item ? `<span>${item.icon}</span><span class="cnt">${item.count}</span>` : ""}</div>`;
         }).join("");
 
         const slotOrder = [
@@ -2952,7 +3230,7 @@
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
-              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Gold = T1–T8 Gear)</div>
+              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Tier Rarity Borders)</div>
               <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
                 <div>HP Bonus: +${eff.hpBonus}</div>
@@ -2978,13 +3256,8 @@
             if (typeof game.movingFromIdx === "number" && game.movingFromIdx >= 0) {
               const fromIdx = game.movingFromIdx;
               game.movingFromIdx = null;
-              if (fromIdx === idx) {
-                renderModal();
-                return;
-              }
-              while (game.inventory.length <= Math.max(fromIdx, idx)) {
-                game.inventory.push(null);
-              }
+              if (fromIdx === idx) return renderModal();
+              while (game.inventory.length <= Math.max(fromIdx, idx)) game.inventory.push(null);
               const temp = game.inventory[fromIdx];
               game.inventory[fromIdx] = game.inventory[idx];
               game.inventory[idx] = temp;
@@ -3058,8 +3331,14 @@
         }
       } else if (game.activeModal === "dex") {
         const unlocked = game.dexEntries.filter((d) => d.unlocked).length;
-        modalTitle.textContent = `Arosdex (${unlocked}/${game.dexEntries.length})`;
-        modalBody.innerHTML = `<div class="dex-grid">${game.dexEntries.map((d) => `<div class="dex-cell ${d.unlocked ? "" : "locked"}">${d.icon}</div>`).join("")}</div>`;
+        modalTitle.textContent = `Arosdex & Mastery (${unlocked}/${game.dexEntries.length})`;
+        modalBody.innerHTML = `
+          <div class="stats-list" style="margin-bottom:8px;">Defeating mobs builds Bestiary Mastery (+0.5% damage per kill, up to +15%).</div>
+          <div class="dex-grid">${game.dexEntries.map((d) => {
+            const kills = d.mobName ? (game.bestiaryKills[d.mobName] || 0) : null;
+            return `<div class="dex-cell ${d.unlocked ? "" : "locked"}"><span>${d.icon}</span>${kills !== null ? `<span class="dex-kills">${kills}k</span>` : ""}</div>`;
+          }).join("")}</div>
+        `;
       } else if (game.activeModal === "map") {
         modalTitle.textContent = "World Map (Tiers 1–8)";
         modalBody.innerHTML = `
@@ -3108,11 +3387,16 @@
       modalBody.scrollTop = prevScroll;
     }
 
+    document.getElementById("minimap-wrap").onclick = () => openModal("map");
     document.getElementById("event-badge").onclick = () => { cancelBindMode(true); openModal("bank"); };
     document.getElementById("slayer-badge").onclick = () => { cancelBindMode(true); openModal("slayer"); };
+    document.getElementById("arena-badge").onclick = () => {
+      teleportTo(8850, 2150, `Frost Camp Arena (Wave ${game.arenaWave})`);
+    };
     document.getElementById("open-inv").onclick = () => openModal("inventory");
     document.getElementById("open-map").onclick = () => openModal("map");
     document.getElementById("open-stats").onclick = () => openModal("stats");
+    document.getElementById("open-settings").onclick = () => openModal("backup");
     document.getElementById("switch-stats").onclick = () => openModal("stats");
     document.getElementById("switch-skills").onclick = () => openModal("skills");
     document.getElementById("switch-slayer").onclick = () => openModal("slayer");
@@ -3128,6 +3412,15 @@
       const dt = Math.min(0.2, (now - lastTs) / 1000);
       lastTs = now;
       const eff = getEffectiveStats();
+
+      if (game.abilityCd.cleave > 0) game.abilityCd.cleave = Math.max(0, game.abilityCd.cleave - dt);
+      if (game.abilityCd.surge > 0) game.abilityCd.surge = Math.max(0, game.abilityCd.surge - dt);
+      const clBtn = document.getElementById("ab-cleave");
+      const sgBtn = document.getElementById("ab-surge");
+      clBtn.classList.toggle("cd", game.abilityCd.cleave > 0);
+      sgBtn.classList.toggle("cd", game.abilityCd.surge > 0);
+      document.getElementById("cd-cleave").textContent = game.abilityCd.cleave > 0 ? `${Math.ceil(game.abilityCd.cleave)}s` : "RDY";
+      document.getElementById("cd-surge").textContent = game.abilityCd.surge > 0 ? `${Math.ceil(game.abilityCd.surge)}s` : "RDY";
 
       let moving = false;
       if (game.joy.dx || game.joy.dy) {
@@ -3160,6 +3453,23 @@
         game.actionCooldown = 0.65;
       }
 
+      for (let i = game.telegraphs.length - 1; i >= 0; i--) {
+        const tg = game.telegraphs[i];
+        if (now >= tg.until) {
+          if (Math.hypot(game.player.x - tg.x, game.player.y - tg.y) <= tg.r) {
+            game.hp = Math.max(0, game.hp - tg.dmg);
+            game.player.flashUntil = now + 140;
+            spawnFloat(game.player.x, game.player.y - 48, `${tg.label} -${tg.dmg}!`, "#ff4d4d", 14);
+            tryAutoEat();
+            updateHud();
+            if (game.hp <= 0) respawnPlayerAtSpawn("Hit by boss telegraph — respawned");
+          } else {
+            spawnFloat(game.player.x, game.player.y - 48, "DODGED!", "#7ef06b", 13);
+          }
+          game.telegraphs.splice(i, 1);
+        }
+      }
+
       let nearAliveMob = false;
       game.mobAttackTimer += dt;
       if (game.mobAttackTimer >= 1.5) {
@@ -3169,14 +3479,26 @@
           const d = Math.hypot(m.x - game.player.x, m.y - game.player.y);
           if (d < 85 && game.hp > 0) {
             nearAliveMob = true;
+            if (m.isBoss && Math.random() < 0.25 && game.telegraphs.length < 2) {
+              game.telegraphs.push({
+                x: game.player.x,
+                y: game.player.y,
+                r: 58,
+                dmg: Math.round(m.atk * 1.6),
+                label: m.mechanic,
+                dur: 1200,
+                until: now + 1200
+              });
+              spawnFloat(m.x, m.y - 62, `⚠️ ${m.mechanic}!`, "#ffe07d", 13);
+              continue;
+            }
             const evadeChance = Math.min(0.75, eff.defence * 0.004);
             if (Math.random() > evadeChance) {
-              const special = m.isBoss && Math.random() < 0.28;
-              const rawAtk = special ? Math.round(m.atk * 1.45) : m.atk;
-              const taken = Math.max(1, rawAtk - Math.floor(eff.defence * 0.15));
+              const taken = Math.max(1, m.atk - Math.floor(eff.defence * 0.15));
               game.hp = Math.max(0, game.hp - taken);
               game.player.flashUntil = now + 110;
-              spawnFloat(game.player.x + 28, game.player.y - 40, special ? `${m.mechanic} -${taken}!` : `-${taken}`, special ? "#ff5e5e" : "#ff9e64", 13);
+              spawnFloat(game.player.x + 28, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
+              tryAutoEat();
               updateHud();
               if (game.hp <= 0) {
                 respawnPlayerAtSpawn("Knocked out — auto-respawned at Verdant Camp");
@@ -3202,6 +3524,19 @@
       if (game.autoSaveTimer >= 5) {
         game.autoSaveTimer = 0;
         saveGame(false);
+      }
+
+      for (let i = game.projectiles.length - 1; i >= 0; i--) {
+        game.projectiles[i].life -= dt;
+        if (game.projectiles[i].life <= 0) game.projectiles.splice(i, 1);
+      }
+
+      for (let i = game.particles.length - 1; i >= 0; i--) {
+        const ptc = game.particles[i];
+        ptc.x += ptc.vx * dt;
+        ptc.y += ptc.vy * dt;
+        ptc.life -= dt;
+        if (ptc.life <= 0) game.particles.splice(i, 1);
       }
 
       for (let i = game.floating.length - 1; i >= 0; i--) {
