@@ -432,6 +432,133 @@
       font-size: 12px;
     }
 
+    /* Curse of Aros style Merchant Shop layout */
+    .merchant-layout {
+      display: grid;
+      grid-template-columns: 1.25fr 1fr;
+      gap: 8px;
+      align-items: start;
+    }
+    @media (max-width: 600px) { .merchant-layout { grid-template-columns: 1fr; } }
+    .merchant-grid {
+      display: grid;
+      grid-template-columns: repeat(5, 1fr);
+      gap: 5px;
+      background: #9c6632;
+      border: 2px solid #3d220c;
+      border-radius: 7px;
+      padding: 6px;
+    }
+    .merchant-slot {
+      aspect-ratio: 1 / 1;
+      background: #c59152;
+      border: 2px solid #4c2d12;
+      box-shadow: inset 2px 2px 0 #dfb072, inset -2px -2px 0 #8a5b28;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 20px;
+      position: relative;
+      cursor: pointer;
+    }
+    .merchant-slot.selected {
+      border-color: #ffe07d;
+      box-shadow: 0 0 0 2px #ffe07d, inset 2px 2px 0 #dfb072;
+      background: #d6a464;
+    }
+    .merchant-slot .m-qty {
+      position: absolute;
+      right: 2px;
+      bottom: 1px;
+      font-size: 8.5px;
+      font-weight: 900;
+      color: #fff;
+      text-shadow: 1px 1px 0 #261406;
+    }
+    .merchant-detail {
+      background: #c59152;
+      border: 2px solid #3d220c;
+      border-radius: 7px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .merchant-head {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      background: #b58043;
+      border: 2px solid #593515;
+      border-radius: 6px;
+      padding: 6px;
+    }
+    .merchant-icon-box {
+      width: 44px;
+      height: 44px;
+      background: #d6a464;
+      border: 2px solid #3d220c;
+      border-radius: 5px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 24px;
+      flex-shrink: 0;
+    }
+    .merchant-desc-box {
+      background: #d6a464;
+      border: 2px solid #593515;
+      border-radius: 6px;
+      padding: 7px;
+      font-size: 11px;
+      font-weight: 800;
+      line-height: 1.35;
+      min-height: 46px;
+    }
+    .qty-stepper {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: #b58043;
+      border: 2px solid #593515;
+      border-radius: 6px;
+      padding: 5px 8px;
+      font-weight: 900;
+      font-size: 12px;
+    }
+    .qty-presets {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 5px;
+    }
+    .qty-btn {
+      background: #9f6a32;
+      border: 2px solid #3d220c;
+      color: #fff3d1;
+      font-weight: 900;
+      font-size: 11px;
+      padding: 5px 4px;
+      border-radius: 5px;
+      cursor: pointer;
+    }
+    .qty-btn.active {
+      background: #e8b468;
+      color: #2e1807;
+    }
+    .merchant-buy-btn {
+      width: 100%;
+      padding: 8px;
+      background: #4e9e38;
+      border: 2px solid #244718;
+      border-radius: 6px;
+      color: #fff;
+      font-weight: 900;
+      font-size: 13px;
+      cursor: pointer;
+    }
+
     .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (max-width: 560px) { .shop-grid { grid-template-columns: 1fr; } }
     .shop-card {
@@ -778,8 +905,8 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v23.3 Skill Tools Equip & Gather Fixed!</div>
-      <div class="chat-line combat">WavyJaVy: Equip Axe, Pickaxe, Rod or Hammer</div>
+      <div class="chat-line sys">Stovey: v23.4 Merchant Stall & Buy Window Added!</div>
+      <div class="chat-line combat">WavyJaVy: Tap Merchant or ⚖️ to open Buy menu</div>
     </div>
 
     <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
@@ -787,6 +914,10 @@
     </div>
 
     <div class="side-stack">
+      <div class="side-badge" id="merchant-badge" title="Merchant Shop">
+        <span class="lamp">⚖️</span>
+        <span class="count">SHOP</span>
+      </div>
       <div class="side-badge" id="event-badge" title="Aros Bank Vault">
         <span class="lamp">🏦</span>
         <span class="count">BANK</span>
@@ -848,7 +979,7 @@
           <span id="gold-readout">🪙 13,925,863</span>
           <div style="display:flex; align-items:center; gap:6px;">
             <span id="gem-readout">💎 100</span>
-            <button class="buy-btn" id="buy-btn">Shop</button>
+            <button class="buy-btn" id="buy-btn">Merchant</button>
           </div>
         </div>
       </div>
@@ -885,15 +1016,22 @@
     ];
 
     const TOWNS = [
-      { x: 2600, y: 6400, w: 290, h: 240, label: "VERDANT CAMP • BANK • TOOLS • ANVIL • FIRE" },
+      { x: 2600, y: 6400, w: 290, h: 240, label: "VERDANT CAMP • MERCHANT • BANK • TOOLS" },
       { x: 1850, y: 2150, w: 220, h: 170, label: "NATURE OUTPOST" },
       { x: 8850, y: 2150, w: 230, h: 175, label: "FROST CAMP & ARENA" },
       { x: 5200, y: 10120, w: 250, h: 150, label: "HARBOR DOCKS" }
     ];
 
+    const MERCHANT_STALL = {
+      x: 2560,
+      y: 6335,
+      r: 80,
+      label: "Merchant"
+    };
+
     const CAMP_STATIONS = [
-      { id: "camp_bank", x: 2600, y: 6400, r: 65, icon: "🏦", label: "Bank Booth", action: "bank" },
-      { id: "camp_merchant", x: 2525, y: 6435, r: 65, icon: "🧰", label: "Tool Merchant", action: "tools" }
+      { id: "camp_bank", x: 2665, y: 6360, r: 65, icon: "🏦", label: "Bank Booth", action: "bank" },
+      { id: "camp_merchant", x: 2495, y: 6420, r: 65, icon: "🧰", label: "Tool Merchant", action: "tools" }
     ];
 
     const PORTALS = [
@@ -955,13 +1093,26 @@
     ];
 
     const SHOP_ITEMS = [
-      { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
-      { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
-      { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Auto-collects nearby drops" },
-      { id: "elder_bow", name: "Elder Longbow (T5)", icon: "🏹", qty: 1, costGold: 180000, costGems: 0, desc: "Ranged T5 bow (+38 STR, +34 ACC, projectile)" },
-      { id: "nature_staff", name: "Nature Staff (T4)", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Magic T4 staff (+36 STR, +28 ACC, fireball)" },
-      { id: "glacial_blade", name: "Glacial Blade (T6)", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Melee T6 blade (+46 STR, +30 ACC)" },
-      { id: "nydarax_crown", name: "Nydarax Crown (T8)", icon: "👑", qty: 1, costGold: 0, costGems: 35, desc: "Apex T8 helm (+68 STR, +45 DEF, +220 HP)" }
+      { id: "potion", name: "Potion", icon: "🧪", qty: 1, costGold: 100, costGems: 0, reqText: "", statsText: "+150 HP", desc: "A small red liquid. Restores health immediately." },
+      { id: "axe_t1", name: "Woodcutting Hatchet", icon: "🪓", qty: 1, costGold: 1500, costGems: 0, reqText: "Woodcutting Lv. 1", statsText: "+2 STR • +8 ACC", desc: "A balanced hatchet used to chop timber trees." },
+      { id: "pick_t1", name: "Mining Pickaxe", icon: "⛏️", qty: 1, costGold: 2750, costGems: 0, reqText: "Mining Lv. 1", statsText: "+4 STR • +8 ACC", desc: "A heavy pickaxe used to mine ore and rune essence." },
+      { id: "rod_t1", name: "Angler Fishing Rod", icon: "🎣", qty: 1, costGold: 1500, costGems: 0, reqText: "Fishing Lv. 1", statsText: "+8 ACC", desc: "A flexible rod used to fish in lakes and docks." },
+      { id: "hammer_t1", name: "Artisan Hammer", icon: "🔨", qty: 1, costGold: 3500, costGems: 0, reqText: "Crafting Lv. 1", statsText: "+6 STR • +6 ACC", desc: "A sturdy hammer used for crafting and smithing." },
+      { id: "sword_t1", name: "Aros Blade", icon: "⚔️", qty: 1, costGold: 2500, costGems: 0, reqText: "Lv. 1", statsText: "+24 STR • +12 ACC", desc: "An iron blade forged for frontier skirmishes." },
+      { id: "boots_t2", name: "Leather Boots", icon: "🥾", qty: 1, costGold: 1800, costGems: 0, reqText: "Lv. 5", statsText: "+4 STR • +8 DEF • +30 HP", desc: "Supple boots suited for roads, camps, and docks." },
+      { id: "helm_t2", name: "Steel Helm", icon: "🪖", qty: 1, costGold: 4200, costGems: 0, reqText: "Lv. 10", statsText: "+4 STR • +14 DEF • +50 HP", desc: "A riveted helm that protects against glancing blows." },
+      { id: "cape_t3", name: "Ranger Cape", icon: "🧥", qty: 1, costGold: 9500, costGems: 0, reqText: "Lv. 15", statsText: "+6 STR • +12 ACC • +10 DEF", desc: "A woven cloak worn by wanderers across Aros." },
+      { id: "ring_t3", name: "Swift Ring", icon: "💍", qty: 1, costGold: 14000, costGems: 0, reqText: "Lv. 25", statsText: "+10 STR • +15 ACC • +25 HP", desc: "A band etched for sharper accuracy and strike flow." },
+      { id: "chest_t4", name: "Mummy Wraps", icon: "🦺", qty: 1, costGold: 28000, costGems: 0, reqText: "Lv. 25", statsText: "+10 STR • +22 DEF • +115 HP", desc: "Ancient linen bound with desert wardings." },
+      { id: "amulet_t4", name: "Amulet of Focus", icon: "📿", qty: 1, costGold: 34000, costGems: 0, reqText: "Lv. 30", statsText: "+14 STR • +14 ACC • +55 HP", desc: "A focused charm granting steady stamina and power." },
+      { id: "staff_t4", name: "Nature Staff", icon: "🪄", qty: 1, costGold: 0, costGems: 15, reqText: "Lv. 35", statsText: "+36 STR • +28 ACC", desc: "A channeling staff rooted in the Nature Elder's grove." },
+      { id: "shield_t5", name: "Deadrock Shield", icon: "🛡️", qty: 1, costGold: 55000, costGems: 0, reqText: "Lv. 45", statsText: "+8 STR • +28 DEF • +120 HP", desc: "Hewn from deep mine stone with strong guard." },
+      { id: "bow_t5", name: "Elder Longbow", icon: "🏹", qty: 1, costGold: 85000, costGems: 0, reqText: "Lv. 55", statsText: "+38 STR • +34 ACC", desc: "Carved from ancient grove timber with keen range." },
+      { id: "blade_t6", name: "Glacial Blade", icon: "🧊", qty: 1, costGold: 0, costGems: 20, reqText: "Lv. 65", statsText: "+46 STR • +30 ACC", desc: "Tempered in the Frozen Tunnels with heavy bite." },
+      { id: "fang_t7", name: "Umbra Fang", icon: "🗡️", qty: 1, costGold: 145000, costGems: 0, reqText: "Lv. 75", statsText: "+56 STR • +36 ACC • +75 HP", desc: "Jagged draconic fang forged from Umbra's lair." },
+      { id: "crown_t8", name: "Nydarax Crown", icon: "👑", qty: 1, costGold: 0, costGems: 35, reqText: "Lv. 180", statsText: "+68 STR • +45 DEF • +220 HP", desc: "Apex T8 crown infused with Nydarax's essence." },
+      { id: "essence_pack", name: "Rune Essence", icon: "🔮", qty: 1, costGold: 2500, costGems: 0, reqText: "Mining Lv. 1", statsText: "Crafting Material", desc: "Arcane mineral shard mined from essence nodes." },
+      { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, reqText: "Utility", statsText: "Auto-Loot", desc: "Automatically collects nearby ground drops." }
     ];
 
     const GEAR_CATALOG = {
@@ -992,7 +1143,7 @@
       "🔮": { name: "Rune Essence (T1–T5)", tier: "T3", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
       "💠": { name: "Runic Ore (T6–T8)", tier: "T6", heal: 0, desc: "High-tier ore veined with runic energy." },
       "💎": { name: "Gemstone (T5–T8)", tier: "T6", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
-      "🧪": { name: "Health Flask", tier: "T3", heal: 150, desc: "Restores 150 health immediately when consumed." },
+      "🧪": { name: "Potion", tier: "T3", heal: 150, desc: "A small red liquid. Restores 150 health immediately." },
       "🥩": { name: "Prime Meat", tier: "T3", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
       "🍖": { name: "Hearty Roast", tier: "T4", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
       "✨": { name: "Fishing Fragment (T7–T8)", tier: "T7", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
@@ -1030,6 +1181,8 @@
       leftHanded: false,
       showMinimap: true,
       bankTab: "all",
+      shopSelectedId: SHOP_ITEMS[0].id,
+      shopQty: 1,
       characterPreset: { bodyColor: "#355c7d", capeColor: "#8f2424", chosen: false },
       autoLootUnlocked: false,
       isAutoLooting: false,
@@ -1056,8 +1209,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v23.3 Skill Tools Equip & Gather Fixed!" },
-        { cls: "combat", text: "WavyJaVy: Equip Axe, Pickaxe, Rod or Hammer" }
+        { cls: "sys", text: "Stovey: v23.4 Merchant Stall & Buy Window Added!" },
+        { cls: "combat", text: "WavyJaVy: Tap Merchant or ⚖️ to open Buy menu" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1994,6 +2147,27 @@
       }
     }
 
+    function drawMerchantStall() {
+      const { x, y, label } = MERCHANT_STALL;
+      px(x - 36, y + 18, 72, 10, "rgba(0,0,0,0.28)");
+      // Merchant NPC standing behind/at the stall
+      drawPixelRect(x - 8, y - 28, 16, 14, "#4b5d78", "#18120c", 2);
+      drawPixelRect(x - 7, y - 40, 14, 12, "#f0c290", "#18120c", 2);
+      px(x - 8, y - 43, 16, 5, "#5c3818");
+      // Wooden stall counter & blue awning
+      drawPixelRect(x - 32, y - 6, 64, 24, "#8c5426", "#2b1607", 2);
+      px(x - 28, y - 2, 56, 4, "#a86934");
+      drawPixelRect(x - 35, y - 20, 70, 15, "#2f6fa3", "#182b3d", 2);
+      // Scale emblem on stall
+      ctx.font = "14px sans-serif";
+      ctx.textAlign = "center";
+      ctx.fillText("⚖️", x, y - 8);
+      // Label above merchant
+      ctx.font = "bold 11px monospace";
+      ctx.fillStyle = "#ffe07d";
+      ctx.fillText(label, x, y - 48);
+    }
+
     function drawTerrainAndRoads(now) {
       for (const r of REGIONS) {
         ctx.fillStyle = r.ground;
@@ -2033,12 +2207,14 @@
 
       for (const tw of TOWNS) {
         drawPixelRect(tw.x - tw.w / 2, tw.y - tw.h / 2, tw.w, tw.h, "#9c8d7a", "#3d3326", 4);
-        drawPixelRect(tw.x - 35, tw.y - 90, 70, 38, "#c78b36", "#3d220c", 3);
+        drawPixelRect(tw.x - 35, tw.y - 95, 70, 34, "#c78b36", "#3d220c", 3);
         ctx.font = "bold 11px monospace";
         ctx.textAlign = "center";
         ctx.fillStyle = "#fff3d1";
-        ctx.fillText(tw.label, tw.x, tw.y - 100);
+        ctx.fillText(tw.label, tw.x, tw.y - 104);
       }
+
+      drawMerchantStall();
 
       for (const st of CAMP_STATIONS) {
         drawPixelRect(st.x - 16, st.y - 14, 32, 26, "#c78b36", "#2b1808", 2);
@@ -2615,6 +2791,17 @@
         }
       }
 
+      if (Math.hypot(pt.x - MERCHANT_STALL.x, pt.y - MERCHANT_STALL.y) <= 52) {
+        if (Math.hypot(MERCHANT_STALL.x - game.player.x, MERCHANT_STALL.y - game.player.y) > 190) {
+          spawnFloat(MERCHANT_STALL.x, MERCHANT_STALL.y - 34, "Move closer to Merchant", "#ffe07d", 12);
+          pushLog("sys", "Walk closer to the Merchant stall to trade.");
+          return true;
+        }
+        playTone(540, 0.07, "triangle");
+        openModal("shop");
+        return true;
+      }
+
       for (const st of CAMP_STATIONS) {
         if (Math.hypot(pt.x - st.x, pt.y - st.y) <= 44) {
           if (Math.hypot(st.x - game.player.x, st.y - game.player.y) > 150) {
@@ -2635,7 +2822,7 @@
             return true;
           }
           playTone(540, 0.07, "triangle");
-          openModal("bank");
+          openModal("shop");
           return true;
         }
       }
@@ -3240,7 +3427,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v23.3)</strong>
+            <strong>Backup Save JSON (v23.4)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -3390,49 +3577,99 @@
           };
         });
       } else if (game.activeModal === "shop") {
-        modalTitle.textContent = "Aros Supply Shop";
+        modalTitle.textContent = "Buy — Merchant";
+        const sel = SHOP_ITEMS.find((s) => s.id === game.shopSelectedId) || SHOP_ITEMS[0];
+        const ownedMagnet = sel.id === "magnet_upgrade" && game.autoLootUnlocked;
+        const unitCost = ownedMagnet ? 0 : (sel.costGems > 0 ? sel.costGems : sel.costGold);
+        const totalCost = unitCost * game.shopQty;
+        const currencyIcon = sel.costGems > 0 ? "💎" : "🪙";
+
         modalBody.innerHTML = `
-          <div class="shop-grid">
-            ${SHOP_ITEMS.map((item) => {
-              const ownedMagnet = item.id === "magnet_upgrade" && game.autoLootUnlocked;
-              const costLabel = ownedMagnet ? "OWNED" : (item.costGems > 0 ? `💎 ${item.costGems}` : `🪙 ${item.costGold.toLocaleString()}`);
-              return `
-                <div class="shop-card">
-                  <div>
-                    <div class="shop-meta">${item.icon} ${item.name} (x${item.qty})</div>
-                    <div class="shop-sub">${item.desc}</div>
+          <div class="merchant-layout">
+            <div class="merchant-grid">
+              ${SHOP_ITEMS.map((item) => {
+                const isSel = item.id === sel.id;
+                const badgeQty = item.qty > 1 ? `<span class="m-qty">${item.qty}</span>` : "";
+                return `
+                  <div class="merchant-slot ${isSel ? "selected" : ""}" data-m-id="${item.id}" title="${item.name}">
+                    <span>${item.icon}</span>
+                    ${badgeQty}
                   </div>
-                  <button class="shop-action" data-shop-id="${item.id}">${costLabel}</button>
+                `;
+              }).join("")}
+            </div>
+
+            <div class="merchant-detail">
+              <div class="merchant-head">
+                <div class="merchant-icon-box">${sel.icon}</div>
+                <div>
+                  <div style="font-weight:900; font-size:13px;">${sel.name}</div>
+                  <div style="font-size:10.5px; font-weight:800; color:#4a290c;">${sel.statsText || ""}${sel.reqText ? ` • ${sel.reqText}` : ""}</div>
                 </div>
-              `;
-            }).join("")}
+              </div>
+              <div class="merchant-desc-box">${sel.desc}</div>
+              <div class="qty-stepper">
+                <button class="mini-btn" id="m-qty-minus">-</button>
+                <span>Qty: ${game.shopQty}</span>
+                <button class="mini-btn" id="m-qty-plus">+</button>
+              </div>
+              <div class="qty-presets">
+                <button class="qty-btn ${game.shopQty === 1 ? "active" : ""}" data-qpreset="1">+1</button>
+                <button class="qty-btn ${game.shopQty === 10 ? "active" : ""}" data-qpreset="10">+10</button>
+                <button class="qty-btn ${game.shopQty === 100 ? "active" : ""}" data-qpreset="100">+100</button>
+                <button class="qty-btn ${game.shopQty === 1000 ? "active" : ""}" data-qpreset="1000">+1k</button>
+              </div>
+              <div style="text-align:center; font-weight:900; font-size:12.5px;">
+                ${ownedMagnet ? "OWNED" : `${currencyIcon} ${totalCost.toLocaleString()} ${sel.costGems > 0 ? "gems" : "gold"}`}
+              </div>
+              <button class="merchant-buy-btn" id="m-buy-confirm">${ownedMagnet ? "Already Owned" : "Buy"}</button>
+            </div>
           </div>
         `;
-        modalBody.querySelectorAll("[data-shop-id]").forEach((btn) => {
-          btn.onclick = () => {
-            const shopItem = SHOP_ITEMS.find((s) => s.id === btn.dataset.shopId);
-            if (!shopItem) return;
-            if (shopItem.id === "magnet_upgrade" && game.autoLootUnlocked) return;
-            if (shopItem.costGems > 0) {
-              if (game.gems < shopItem.costGems) return pushLog("sys", "Not enough gems.");
-              game.gems -= shopItem.costGems;
-            } else {
-              if (game.gold < shopItem.costGold) return pushLog("sys", "Not enough gold.");
-              game.gold -= shopItem.costGold;
-            }
-            if (shopItem.id === "magnet_upgrade") {
-              game.autoLootUnlocked = true;
-              syncPickupButton();
-              pushLog("sys", "Unlocked Auto-Loot Magnet!");
-            } else {
-              addInventoryItem(shopItem.icon, shopItem.qty);
-              pushLog("sys", `Bought ${shopItem.name} (x${shopItem.qty})`);
-            }
-            saveGame(false);
-            updateHud();
+
+        modalBody.querySelectorAll("[data-m-id]").forEach((el) => {
+          el.onclick = () => {
+            game.shopSelectedId = el.dataset.mId;
+            game.shopQty = 1;
             renderModal();
           };
         });
+        document.getElementById("m-qty-minus").onclick = () => {
+          game.shopQty = Math.max(1, game.shopQty - 1);
+          renderModal();
+        };
+        document.getElementById("m-qty-plus").onclick = () => {
+          game.shopQty = Math.min(1000, game.shopQty + 1);
+          renderModal();
+        };
+        modalBody.querySelectorAll("[data-qpreset]").forEach((btn) => {
+          btn.onclick = () => {
+            game.shopQty = Number(btn.dataset.qpreset);
+            renderModal();
+          };
+        });
+        document.getElementById("m-buy-confirm").onclick = () => {
+          if (ownedMagnet) return;
+          if (sel.costGems > 0) {
+            if (game.gems < totalCost) return pushLog("sys", `Need ${totalCost} gems.`);
+            game.gems -= totalCost;
+          } else {
+            if (game.gold < totalCost) return pushLog("sys", `Need ${totalCost.toLocaleString()} gold.`);
+            game.gold -= totalCost;
+          }
+          if (sel.id === "magnet_upgrade") {
+            game.autoLootUnlocked = true;
+            syncPickupButton();
+            pushLog("sys", "Unlocked Auto-Loot Magnet!");
+          } else {
+            addInventoryItem(sel.icon, sel.qty * game.shopQty);
+            pushLog("sys", `Bought ${sel.qty * game.shopQty}x ${sel.name}`);
+          }
+          playTone(580, 0.07, "triangle");
+          saveGame(false);
+          updateHud();
+          renderModal();
+        };
       } else if (game.activeModal === "inventory") {
         modalTitle.textContent = "Inventory";
         const eff = getEffectiveStats();
@@ -3633,6 +3870,7 @@
     window.addEventListener("pointerup", () => { game.mapDrag.active = false; });
 
     document.getElementById("minimap-wrap").onclick = () => openModal("map");
+    document.getElementById("merchant-badge").onclick = () => { cancelBindMode(true); openModal("shop"); };
     document.getElementById("event-badge").onclick = () => { cancelBindMode(true); openModal("bank"); };
     document.getElementById("slayer-badge").onclick = () => { cancelBindMode(true); openModal("slayer"); };
     document.getElementById("arena-badge").onclick = () => {
