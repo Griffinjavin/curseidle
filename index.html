@@ -51,7 +51,7 @@
       z-index: 12;
       pointer-events: none;
       text-align: right;
-      max-width: 186px;
+      max-width: 192px;
     }
     .zone-sub {
       font-size: 9.5px;
@@ -62,7 +62,7 @@
       position: absolute;
       left: 10px;
       top: max(8px, env(safe-area-inset-top));
-      max-width: min(300px, calc(100vw - 196px));
+      max-width: min(305px, calc(100vw - 202px));
       font-size: 10.5px;
       font-weight: 900;
       line-height: 1.32;
@@ -88,11 +88,7 @@
       cursor: pointer;
     }
     .minimap-wrap.hidden { display: none; }
-    #minimap-canvas {
-      width: 100%;
-      height: 100%;
-      display: block;
-    }
+    #minimap-canvas { width: 100%; height: 100%; display: block; }
 
     .side-stack {
       position: absolute;
@@ -148,16 +144,9 @@
       align-items: center;
       justify-content: center;
       cursor: pointer;
-      position: relative;
     }
-    .ability-btn.cd {
-      background: #3d3542;
-      opacity: 0.78;
-    }
-    .ability-btn .cd-txt {
-      font-size: 9px;
-      color: #ffe07d;
-    }
+    .ability-btn.cd { background: #3d3542; opacity: 0.78; }
+    .ability-btn .cd-txt { font-size: 9px; color: #ffe07d; }
 
     .pickup-btn {
       position: absolute;
@@ -247,20 +236,9 @@
       pointer-events: none;
     }
     @media (max-width: 540px) {
-      .hud-bottom {
-        left: 8px;
-        transform: none;
-        width: calc(100vw - 86px);
-      }
-      .zone-banner {
-        font-size: 10px;
-        padding: 4px 6px;
-        max-width: 152px;
-      }
-      .chat-feed {
-        max-width: calc(100vw - 168px);
-        font-size: 10px;
-      }
+      .hud-bottom { left: 8px; transform: none; width: calc(100vw - 86px); }
+      .zone-banner { font-size: 10px; padding: 4px 6px; max-width: 152px; }
+      .chat-feed { max-width: calc(100vw - 168px); font-size: 10px; }
     }
     .status-strip {
       display: flex;
@@ -405,12 +383,7 @@
       color: #fff3d1;
       text-shadow: 2px 2px 0 #3b2009;
     }
-    .nav-pills {
-      display: flex;
-      gap: 4px;
-      align-items: center;
-      flex-wrap: wrap;
-    }
+    .nav-pills { display: flex; gap: 4px; align-items: center; flex-wrap: wrap; }
     .nav-tab-btn {
       background: #8f5a2b;
       border: 2px solid #3d220c;
@@ -434,11 +407,7 @@
       cursor: pointer;
       font-size: 13px;
     }
-    .modal-body {
-      padding: 8px;
-      overflow-y: auto;
-      flex: 1;
-    }
+    .modal-body { padding: 8px; overflow-y: auto; flex: 1; }
     .modal-footer {
       background: #875527;
       border-top: 3px solid #3d220c;
@@ -463,11 +432,7 @@
       font-size: 12px;
     }
 
-    .shop-grid {
-      display: grid;
-      grid-template-columns: repeat(2, 1fr);
-      gap: 8px;
-    }
+    .shop-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 8px; }
     @media (max-width: 560px) { .shop-grid { grid-template-columns: 1fr; } }
     .shop-card {
       background: #c59152;
@@ -493,20 +458,9 @@
       white-space: nowrap;
     }
 
-    .inv-layout {
-      display: grid;
-      grid-template-columns: 1.25fr 1fr;
-      gap: 8px;
-      align-items: start;
-    }
-    @media (max-width: 640px) {
-      .inv-layout { grid-template-columns: 1fr; gap: 7px; }
-    }
-    .inv-grid {
-      display: grid;
-      grid-template-columns: repeat(6, 1fr);
-      gap: 4px;
-    }
+    .inv-layout { display: grid; grid-template-columns: 1.25fr 1fr; gap: 8px; align-items: start; }
+    @media (max-width: 640px) { .inv-layout { grid-template-columns: 1fr; gap: 7px; } }
+    .inv-grid { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
     .inv-cell {
       aspect-ratio: 1 / 1;
       min-height: 40px;
@@ -692,7 +646,7 @@
       border-radius: 4px;
       cursor: pointer;
     }
-    .action-row { display: flex; gap: 8px; margin-top: 10px; }
+    .action-row { display: flex; gap: 8px; margin-top: 10px; flex-wrap: wrap; }
     .btn-reset {
       flex: 1;
       padding: 8px;
@@ -802,7 +756,7 @@
     }
     textarea.save-box {
       width: 100%;
-      height: 76px;
+      height: 74px;
       background: #f6ebd4;
       border: 2px solid #3d220c;
       border-radius: 5px;
@@ -824,8 +778,8 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v22 Full Release Systems Ready!</div>
-      <div class="chat-line combat">WavyJaVy: Telegraphs, Auto-Eat & Contracts live</div>
+      <div class="chat-line sys">Stovey: v23 Node Pools, Profiles & Streaks Live!</div>
+      <div class="chat-line combat">WavyJaVy: 1-8 gather rolls & bank sort active</div>
     </div>
 
     <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
@@ -869,7 +823,7 @@
         <button class="icon-btn" id="open-inv" title="Inventory & Gear">🎒</button>
         <button class="icon-btn" id="open-map" title="World Map">🗺️</button>
         <button class="icon-btn" id="open-stats" title="Stats & Skills">📊</button>
-        <button class="icon-btn" id="open-settings" title="Settings & Save">⚙️</button>
+        <button class="icon-btn" id="open-settings" title="Settings, Slots & Save">⚙️</button>
       </div>
       <div class="hotbar" id="hotbar"></div>
     </div>
@@ -905,8 +859,9 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v22";
-    const LEGACY_SAVE_KEYS = ["curseidle_save_v21", "curseidle_save_v20", "curseidle_save_v19"];
+    const SAVE_KEY_BASE = "curseidle_save_v23";
+    const ACTIVE_SLOT_KEY = "curseidle_active_slot_v23";
+    const LEGACY_SAVE_KEYS = ["curseidle_save_v22", "curseidle_save_v21", "curseidle_save_v20", "curseidle_save_v19"];
     const MAX_SKILL_LEVEL = 120;
     const MAX_COMBAT_LEVEL = 250;
     const GATHER_RADIUS = 180;
@@ -1031,6 +986,7 @@
     const ctx = canvas.getContext("2d");
 
     const game = {
+      saveSlot: 1,
       baseMaxHp: 4240,
       hp: 4240,
       maxHp: 4240,
@@ -1049,6 +1005,7 @@
       hapticsEnabled: true,
       leftHanded: false,
       showMinimap: true,
+      bankTab: "all",
       characterPreset: { bodyColor: "#355c7d", capeColor: "#8f2424", chosen: false },
       autoLootUnlocked: false,
       lastSavedAt: Date.now(),
@@ -1062,6 +1019,8 @@
       particles: [],
       holdingAction: false,
       actionCooldown: 0,
+      gatherProgressMs: 0,
+      activeGatherNode: null,
       mobAttackTimer: 0,
       regenTimer: 0,
       autoSaveTimer: 0,
@@ -1072,8 +1031,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v22 Full Release Systems Ready!" },
-        { cls: "combat", text: "WavyJaVy: Telegraphs, Auto-Eat & Contracts live" }
+        { cls: "sys", text: "Stovey: v23 Node Pools, Profiles & Streaks Live!" },
+        { cls: "combat", text: "WavyJaVy: 1-8 gather rolls & bank sort active" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1157,21 +1116,21 @@
         { id: "cr1", name: "King Crab", lv: 95, tier: "T5", x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, flashUntil: 0, kind: "crab", isBoss: false, mechanic: "Clamp" }
       ],
       props: [
-        { x: 2120, y: 6080, tier: "T1", kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 2020, y: 6540, tier: "T2", kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
-        { x: 1760, y: 2360, tier: "T3", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 210, depletedUntil: 0 },
-        { x: 2140, y: 2480, tier: "T4", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 245, depletedUntil: 0 },
-        { x: 8640, y: 2420, tier: "T6", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 310, depletedUntil: 0 },
-        { x: 9460, y: 7040, tier: "T8", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 390, depletedUntil: 0 },
-        { x: 2740, y: 6160, tier: "T1", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 2810, y: 6190, tier: "T2", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 235, depletedUntil: 0 },
-        { x: 2420, y: 2040, tier: "T4", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 275, depletedUntil: 0 },
-        { x: 8540, y: 2060, tier: "T6", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 340, depletedUntil: 0 },
-        { x: 9120, y: 2140, tier: "T7", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 380, depletedUntil: 0 },
-        { x: 9520, y: 6940, tier: "T8", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 430, depletedUntil: 0 },
-        { x: 5120, y: 10260, tier: "T1–T3", kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
-        { x: 5260, y: 10260, tier: "T7–T8", kind: "fish_spot", skill: "fishing", itemIcon: "✨", xpGain: 320, depletedUntil: 0 },
-        { x: 1450, y: 3900, tier: "T4–T5", kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 235, depletedUntil: 0 }
+        { x: 2120, y: 6080, tier: "T1", kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, harvestCap: 6, harvestsLeft: 6, depletedUntil: 0 },
+        { x: 2020, y: 6540, tier: "T2", kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, harvestCap: 7, harvestsLeft: 7, depletedUntil: 0 },
+        { x: 1760, y: 2360, tier: "T3", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 210, harvestCap: 5, harvestsLeft: 5, depletedUntil: 0 },
+        { x: 2140, y: 2480, tier: "T4", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 245, harvestCap: 8, harvestsLeft: 8, depletedUntil: 0 },
+        { x: 8640, y: 2420, tier: "T6", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 310, harvestCap: 6, harvestsLeft: 6, depletedUntil: 0 },
+        { x: 9460, y: 7040, tier: "T8", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 390, harvestCap: 8, harvestsLeft: 8, depletedUntil: 0 },
+        { x: 2740, y: 6160, tier: "T1", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, harvestCap: 5, harvestsLeft: 5, depletedUntil: 0 },
+        { x: 2810, y: 6190, tier: "T2", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 235, harvestCap: 6, harvestsLeft: 6, depletedUntil: 0 },
+        { x: 2420, y: 2040, tier: "T4", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 275, harvestCap: 7, harvestsLeft: 7, depletedUntil: 0 },
+        { x: 8540, y: 2060, tier: "T6", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 340, harvestCap: 5, harvestsLeft: 5, depletedUntil: 0 },
+        { x: 9120, y: 2140, tier: "T7", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 380, harvestCap: 6, harvestsLeft: 6, depletedUntil: 0 },
+        { x: 9520, y: 6940, tier: "T8", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 430, harvestCap: 8, harvestsLeft: 8, depletedUntil: 0 },
+        { x: 5120, y: 10260, tier: "T1–T3", kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, harvestCap: 99, harvestsLeft: 99, depletedUntil: 0 },
+        { x: 5260, y: 10260, tier: "T7–T8", kind: "fish_spot", skill: "fishing", itemIcon: "✨", xpGain: 320, harvestCap: 99, harvestsLeft: 99, depletedUntil: 0 },
+        { x: 1450, y: 3900, tier: "T4–T5", kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 235, harvestCap: 99, harvestsLeft: 99, depletedUntil: 0 }
       ]
     };
 
@@ -1179,6 +1138,33 @@
     let skillsListEl = null;
     let skillDetailEl = null;
     let audioCtx = null;
+
+    function getSlotStorageKey(slotNum = game.saveSlot) {
+      return `${SAVE_KEY_BASE}_slot${slotNum}`;
+    }
+
+    function distToPlayer(node) {
+      return Math.hypot(node.x - game.player.x, node.y - game.player.y);
+    }
+
+    function getInRadiusNodePool(action, now = performance.now()) {
+      const cap = action === "fishing" ? 3 : 2;
+      return game.props
+        .filter((pr) => pr.skill === action && pr.depletedUntil <= now && distToPlayer(pr) <= GATHER_RADIUS)
+        .sort((a, b) => distToPlayer(a) - distToPlayer(b))
+        .slice(0, cap);
+    }
+
+    function sortAndStackItems(list) {
+      const merged = new Map();
+      for (const it of list) {
+        if (!it || !it.icon || it.count <= 0) continue;
+        merged.set(it.icon, (merged.get(it.icon) || 0) + it.count);
+      }
+      return Array.from(merged.entries())
+        .map(([icon, count]) => ({ icon, count }))
+        .sort((a, b) => b.count - a.count);
+    }
 
     function playTone(freq, dur = 0.06, type = "square", gain = 0.04) {
       if (!game.soundEnabled) return;
@@ -1206,8 +1192,7 @@
         const a = (Math.PI * 2 * i) / count + Math.random() * 0.5;
         const spd = 35 + Math.random() * 65;
         game.particles.push({
-          x,
-          y,
+          x, y,
           vx: Math.cos(a) * spd,
           vy: Math.sin(a) * spd - 20,
           color,
@@ -1432,13 +1417,14 @@
       renderModal();
     }
 
-    function withdrawFromBank(idx) {
-      const bItem = game.bank[idx];
-      if (!bItem || bItem.count <= 0) return;
-      const moveQty = Math.min(bItem.count, 10);
+    function withdrawFromBank(icon, amount = 10) {
+      const bIdx = game.bank.findIndex((b) => b && b.icon === icon && b.count > 0);
+      if (bIdx < 0) return;
+      const bItem = game.bank[bIdx];
+      const moveQty = amount === -1 ? bItem.count : Math.min(bItem.count, amount);
       bItem.count -= moveQty;
       addInventoryItem(bItem.icon, moveQty);
-      if (bItem.count <= 0) game.bank.splice(idx, 1);
+      if (bItem.count <= 0) game.bank.splice(bIdx, 1);
       pushLog("sys", `Withdrew ${moveQty}x ${bItem.icon} from Bank`);
       saveGame(false);
       updateHud();
@@ -1568,7 +1554,8 @@
     function buildSavePayload() {
       game.lastSavedAt = Date.now();
       return {
-        version: 22,
+        version: 23,
+        saveSlot: game.saveSlot,
         lastSavedAt: game.lastSavedAt,
         baseMaxHp: game.baseMaxHp, hp: game.hp, maxHp: game.maxHp,
         level: game.level, xp: game.xp, nextXp: game.nextXp,
@@ -1596,10 +1583,11 @@
 
     function saveGame(showToast = false) {
       try {
-        localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
+        localStorage.setItem(getSlotStorageKey(game.saveSlot), JSON.stringify(buildSavePayload()));
+        localStorage.setItem(ACTIVE_SLOT_KEY, String(game.saveSlot));
         if (showToast) {
-          spawnFloat(game.player.x, game.player.y - 96, "Progress Saved", "#7ef06b", 13);
-          pushLog("sys", "Progress saved automatically.");
+          spawnFloat(game.player.x, game.player.y - 96, `Saved Slot ${game.saveSlot}`, "#7ef06b", 13);
+          pushLog("sys", `Saved progress to Slot ${game.saveSlot}.`);
         }
       } catch (_) {}
     }
@@ -1627,7 +1615,7 @@
       if (typeof data.autoLootUnlocked === "boolean") game.autoLootUnlocked = data.autoLootUnlocked;
       if (data.slayerTask) game.slayerTask = { ...game.slayerTask, ...data.slayerTask };
       if (data.dailyContract) game.dailyContract = { ...game.dailyContract, ...data.dailyContract };
-      if (data.bestiaryKills) game.bestiaryKills = { ...data.bestiaryKills };
+      if (data.bestiaryKills) game.bestiaryKills = { ...game.bestiaryKills };
       if (Array.isArray(data.chestsOpened)) {
         game.chestsOpened = data.chestsOpened;
         TREASURE_CHESTS.forEach((c) => { if (game.chestsOpened.includes(c.id)) c.opened = true; });
@@ -1675,21 +1663,23 @@
       }
     }
 
-    function loadGame() {
+    function loadSaveSlot(slotNum) {
+      game.saveSlot = slotNum;
       try {
-        let raw = localStorage.getItem(SAVE_KEY);
-        if (!raw) {
+        let raw = localStorage.getItem(getSlotStorageKey(slotNum));
+        if (!raw && slotNum === 1) {
           for (const legKey of LEGACY_SAVE_KEYS) {
             raw = localStorage.getItem(legKey);
             if (raw) break;
           }
         }
-        if (!raw) return;
-        applySaveData(JSON.parse(raw));
+        if (raw) {
+          applySaveData(JSON.parse(raw));
+        }
       } catch (_) {}
     }
 
-    loadGame();
+    loadSaveSlot(Number(localStorage.getItem(ACTIVE_SLOT_KEY) || "1") || 1);
     syncMaxHp();
 
     function applyPreferences() {
@@ -1788,6 +1778,8 @@
 
     function setGameMode(nextMode, iconOverride) {
       game.mode = nextMode;
+      game.gatherProgressMs = 0;
+      game.activeGatherNode = null;
       const btn = document.getElementById("action-btn");
       if (iconOverride) btn.textContent = iconOverride;
       else if (nextMode === "woodcutting") btn.textContent = "🪓";
@@ -1864,10 +1856,7 @@
         game.abilityCd.cleave = 6;
         game.player.swingUntil = now + 220;
         playTone(300, 0.09, "sawtooth");
-        targets.forEach((t) => {
-          const dmg = 140 + Math.floor(eff.strength * 0.65);
-          damageMob(t, dmg, true, now);
-        });
+        targets.forEach((t) => damageMob(t, 140 + Math.floor(eff.strength * 0.65), true, now));
       } else if (kind === "surge") {
         if (game.abilityCd.surge > 0) return;
         const target = game.mobs.find((m) => m.respawnAt <= now && Math.hypot(m.x - game.player.x, m.y - game.player.y) < 220);
@@ -1878,8 +1867,7 @@
         game.abilityCd.surge = 9;
         playTone(720, 0.11, "triangle");
         game.projectiles.push({ x: game.player.x, y: game.player.y - 22, tx: target.x, ty: target.y - 20, icon: "⚡", life: 0.25 });
-        const dmg = 230 + Math.floor((eff.strength + game.stats.spellpower) * 0.7);
-        damageMob(target, dmg, true, now);
+        damageMob(target, 230 + Math.floor((eff.strength + game.stats.spellpower) * 0.7), true, now);
       }
     }
 
@@ -1991,7 +1979,20 @@
       }
     }
 
-    function drawTree(x, y, kind, tier, depleted) {
+    function drawGatherRingIfActive(pr) {
+      if (!game.activeGatherNode || game.activeGatherNode !== pr || game.gatherProgressMs <= 0) return;
+      const pct = Math.min(1, game.gatherProgressMs / 650);
+      ctx.save();
+      ctx.strokeStyle = "#6ee787";
+      ctx.lineWidth = 3;
+      ctx.beginPath();
+      ctx.arc(pr.x, pr.y - 14, 22, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * pct);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function drawTree(pr, depleted) {
+      const { x, y, kind, tier } = pr;
       px(x - 16, y - 3, 32, 7, "rgba(0,0,0,0.28)");
       drawPixelRect(x - 6, y - 20, 12, 20, "#6e421d", "#241307", 2);
       px(x - 4, y - 18, 3, 16, "#8c572b");
@@ -2029,18 +2030,21 @@
         drawPixelRect(x - 16, y - 56, 32, 26, isAutumn ? "#d97828" : "#4ca34c", "#162e18", 2);
         px(x - 12, y - 52, 14, 8, isAutumn ? "#f2a638" : "#72cc66");
       }
+      drawGatherRingIfActive(pr);
       ctx.font = "bold 10px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = "#e8ffe9";
       ctx.fillText(tier || "", x, y - 86);
     }
 
-    function drawNode(x, y, kind, tier, depleted) {
+    function drawNode(pr, depleted) {
+      const { x, y, kind, tier } = pr;
       if (kind === "fish_spot") {
         drawPixelRect(x - 20, y - 10, 40, 20, "#2499c7", "#144b63", 2);
         ctx.font = "16px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("🐟", x, y + 5);
+        drawGatherRingIfActive(pr);
         ctx.font = "bold 10px monospace";
         ctx.fillStyle = "#b8f3ff";
         ctx.fillText(tier || "", x, y - 15);
@@ -2065,6 +2069,7 @@
         px(x - 10, y - 13, 5, 4, "#7ce8ff");
         px(x + 3, y - 18, 6, 4, "#7ce8ff");
       }
+      drawGatherRingIfActive(pr);
       ctx.font = "bold 10px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = "#d9c2ff";
@@ -2257,7 +2262,7 @@
             const isTree = pr.kind === "pine" || pr.kind === "oak" || pr.kind === "autumn" || pr.kind === "snow_pine";
             return {
               y: pr.y,
-              draw: () => (isTree ? drawTree(pr.x, pr.y, pr.kind, pr.tier, dep) : drawNode(pr.x, pr.y, pr.kind, pr.tier, dep))
+              draw: () => (isTree ? drawTree(pr, dep) : drawNode(pr, dep))
             };
           }),
         ...game.mobs
@@ -2369,6 +2374,9 @@
         grantCombatXp(xpGain);
         unlockDexIcon(target.dropIcon);
         advanceSlayerProgress(target.name);
+        if ([5, 10, 25, 50].includes(game.killStreak)) {
+          spawnFloat(game.player.x, game.player.y - 126, `🔥 ${game.killStreak}x STREAK!`, "#ffe07d", 15);
+        }
         if (target.isBoss) {
           game.gems += 2;
           game.arenaWave += 1;
@@ -2383,7 +2391,7 @@
           y: target.y + 4
         });
         spawnFloat(target.x + dropOffset, target.y - 72, `+${goldGain}`, "#ffd966", 14);
-        spawnFloat(game.player.x - 32, game.player.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
+        spawnFloat(game.player.x - 32, target.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
         pushLog("combat", `Defeated ${target.name} ${target.lv} (+${goldGain}g, streak x${game.killStreak})`);
         syncPickupButton();
         updateHud();
@@ -2424,43 +2432,25 @@
         return;
       }
 
-      if (game.mode === "fishing") {
-        let closestFish = null;
-        let bestFishDist = GATHER_RADIUS;
-        for (const pr of game.props) {
-          if (pr.skill !== "fishing") continue;
-          const d = Math.hypot(pr.x - p.x, pr.y - p.y);
-          if (d < bestFishDist) { bestFishDist = d; closestFish = pr; }
-        }
-        if (closestFish) {
-          addInventoryItem(closestFish.itemIcon, 1);
-          grantSkillXp("fishing", closestFish.xpGain);
-          playTone(420, 0.05, "sine");
-          spawnParticles(closestFish.x, closestFish.y, "#7be0ff", 5);
-          spawnFloat(closestFish.x, closestFish.y - 44, `+1 ${closestFish.itemIcon} (+${closestFish.xpGain} XP)`, "#7be0ff", 13);
-          updateHud();
-        } else {
-          spawnFloat(p.x, p.y - 72, "Move closer to water", "#fff2cc", 13);
-        }
-        return;
-      }
-
-      if (game.mode === "woodcutting" || game.mode === "mining") {
-        let closestProp = null;
-        let bestPropDist = GATHER_RADIUS;
-        for (const pr of game.props) {
-          if (pr.skill !== game.mode || pr.depletedUntil > now) continue;
-          const d = Math.hypot(pr.x - p.x, pr.y - p.y);
-          if (d < bestPropDist) { bestPropDist = d; closestProp = pr; }
-        }
-        if (closestProp) {
-          addInventoryItem(closestProp.itemIcon, 1);
-          grantSkillXp(game.mode, closestProp.xpGain);
-          playTone(game.mode === "mining" ? 540 : 280, 0.05, "square");
-          spawnParticles(closestProp.x, closestProp.y - 18, game.mode === "mining" ? "#a8f0ff" : "#8c572b", 5);
-          const rolls = Math.floor(Math.random() * 8) + 1;
-          spawnFloat(closestProp.x, closestProp.y - 54, `+1 ${closestProp.itemIcon} (+${closestProp.xpGain} XP)`, "#ffd966", 13);
-          if (rolls === 1) closestProp.depletedUntil = now + 4500;
+      if (["fishing", "woodcutting", "mining"].includes(game.mode)) {
+        const pool = getInRadiusNodePool(game.mode, now);
+        const targetNode = pool[0] || null;
+        game.activeGatherNode = targetNode;
+        if (targetNode) {
+          addInventoryItem(targetNode.itemIcon, 1);
+          grantSkillXp(game.mode, targetNode.xpGain);
+          playTone(game.mode === "mining" ? 540 : (game.mode === "fishing" ? 420 : 280), 0.05, "square");
+          spawnParticles(targetNode.x, targetNode.y - 16, game.mode === "mining" ? "#a8f0ff" : (game.mode === "fishing" ? "#7be0ff" : "#8c572b"), 5);
+          spawnFloat(targetNode.x, targetNode.y - 54, `+1 ${targetNode.itemIcon} (+${targetNode.xpGain} XP)`, "#ffd966", 13);
+          if (targetNode.skill !== "fishing") {
+            targetNode.harvestsLeft = (targetNode.harvestsLeft || 1) - 1;
+            const depleteRoll = Math.floor(Math.random() * 8) + 1;
+            if (targetNode.harvestsLeft <= 0 || depleteRoll === 1) {
+              targetNode.depletedUntil = now + 4500;
+              targetNode.harvestsLeft = targetNode.harvestCap || (Math.floor(Math.random() * 8) + 1);
+              game.activeGatherNode = null;
+            }
+          }
           updateHud();
         } else {
           spawnFloat(p.x, p.y - 72, "Move closer to node", "#fff2cc", 13);
@@ -2507,10 +2497,13 @@
       if (game.actionCooldown <= 0) {
         runActionTick(performance.now());
         game.actionCooldown = 0.65;
+        game.gatherProgressMs = 0;
       }
     }
     function stopHoldAction() {
       game.holdingAction = false;
+      game.gatherProgressMs = 0;
+      game.activeGatherNode = null;
       actionBtn.classList.remove("holding");
     }
     actionBtn.addEventListener("pointerdown", (e) => { e.stopPropagation(); startHoldAction(); });
@@ -3060,9 +3053,15 @@
           pushLog("sys", `Contract Complete! +${dc.rewardGold.toLocaleString()}g, +${dc.rewardGems}💎`);
         };
       } else if (game.activeModal === "backup") {
-        modalTitle.textContent = "Settings, Look & Save Backup";
+        modalTitle.textContent = `Settings, Slots (Slot ${game.saveSlot}) & Backup`;
         const jsonStr = JSON.stringify(buildSavePayload());
         modalBody.innerHTML = `
+          <div class="stat-card" style="margin-bottom:8px;">
+            <strong>Save Profile Slots (1–3)</strong>
+            <div style="display:flex; gap:6px; margin-top:6px;">
+              ${[1, 2, 3].map((sn) => `<button class="mini-btn" style="width:auto; padding:0 10px; background:${game.saveSlot === sn ? "#6ee787" : "#e6b46a"};" data-slot="${sn}">Slot ${sn}</button>`).join("")}
+            </div>
+          </div>
           <div class="stat-card" style="margin-bottom:8px;">
             <strong>Mobile UX, Appearance & Offline Focus</strong>
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">
@@ -3076,7 +3075,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v22)</strong>
+            <strong>Backup Save JSON (v23)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -3084,6 +3083,18 @@
             </div>
           </div>
         `;
+        modalBody.querySelectorAll("[data-slot]").forEach((btn) => {
+          btn.onclick = () => {
+            const targetSlot = Number(btn.dataset.slot);
+            saveGame(false);
+            loadSaveSlot(targetSlot);
+            syncMaxHp();
+            applyPreferences();
+            updateHud();
+            renderModal();
+            pushLog("sys", `Switched to Save Slot ${targetSlot}`);
+          };
+        });
         document.getElementById("toggle-sound").onclick = () => { game.soundEnabled = !game.soundEnabled; saveGame(false); renderModal(); };
         document.getElementById("toggle-haptics").onclick = () => { game.hapticsEnabled = !game.hapticsEnabled; saveGame(false); renderModal(); };
         document.getElementById("toggle-hand").onclick = () => { game.leftHanded = !game.leftHanded; applyPreferences(); saveGame(false); renderModal(); };
@@ -3130,13 +3141,24 @@
         };
       } else if (game.activeModal === "bank") {
         modalTitle.textContent = "Aros Bank Vault";
+        const filteredBank = game.bank.filter((b) => {
+          if (!b || b.count <= 0) return false;
+          if (game.bankTab === "gear") return !!GEAR_CATALOG[b.icon];
+          if (game.bankTab === "food") return !!(ITEM_DETAILS[b.icon] && ITEM_DETAILS[b.icon].heal > 0);
+          if (game.bankTab === "mats") return !GEAR_CATALOG[b.icon] && !(ITEM_DETAILS[b.icon] && ITEM_DETAILS[b.icon].heal > 0);
+          return true;
+        });
         const bagList = game.inventory.length
           ? game.inventory.map((it, i) => `<button class="shop-action" data-deposit="${i}">${it.icon} x${it.count} → Bank</button>`).join("")
           : `<div class="shop-sub">Bag is empty.</div>`;
-        const bankList = game.bank.length
-          ? game.bank.map((it, i) => `<button class="shop-action" style="background:#3d75a8; border-color:#1d3954;" data-withdraw="${i}">${it.icon} x${it.count} ← Bag</button>`).join("")
-          : `<div class="shop-sub">Bank chest is empty.</div>`;
+        const bankList = filteredBank.length
+          ? filteredBank.map((it) => `<button class="shop-action" style="background:#3d75a8; border-color:#1d3954;" data-withdraw-icon="${it.icon}">${it.icon} x${it.count} ← Bag</button>`).join("")
+          : `<div class="shop-sub">No items in this Bank tab.</div>`;
         modalBody.innerHTML = `
+          <div style="display:flex; flex-wrap:wrap; gap:5px; margin-bottom:8px;">
+            ${[["all", "All"], ["gear", "Gear"], ["mats", "Materials"], ["food", "Food"]].map(([k, lbl]) => `<button class="mini-btn" style="width:auto; padding:0 8px; background:${game.bankTab === k ? "#6ee787" : "#e6b46a"};" data-btab="${k}">${lbl}</button>`).join("")}
+            <button class="mini-btn" style="width:auto; padding:0 8px;" id="sort-bank-btn">Sort & Stack</button>
+          </div>
           <div class="stat-card" style="margin-bottom:8px;">
             <strong>Deposit from Bag</strong>
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${bagList}</div>
@@ -3146,11 +3168,21 @@
             <div style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;">${bankList}</div>
           </div>
         `;
+        modalBody.querySelectorAll("[data-btab]").forEach((b) => {
+          b.onclick = () => { game.bankTab = b.dataset.btab; renderModal(); };
+        });
+        document.getElementById("sort-bank-btn").onclick = () => {
+          game.bank = sortAndStackItems(game.bank);
+          game.inventory = sortAndStackItems(game.inventory);
+          saveGame(false);
+          updateHud();
+          renderModal();
+        };
         modalBody.querySelectorAll("[data-deposit]").forEach((btn) => {
           btn.onclick = () => depositToBank(Number(btn.dataset.deposit));
         });
-        modalBody.querySelectorAll("[data-withdraw]").forEach((btn) => {
-          btn.onclick = () => withdrawFromBank(Number(btn.dataset.withdraw));
+        modalBody.querySelectorAll("[data-withdraw-icon]").forEach((btn) => {
+          btn.onclick = () => withdrawFromBank(btn.dataset.withdrawIcon, 10);
         });
       } else if (game.activeModal === "shop") {
         modalTitle.textContent = "Aros Supply Shop";
@@ -3227,6 +3259,9 @@
               <button class="mini-btn" style="width:auto; padding:0 8px;" id="cancel-move-btn">Cancel</button>
             </div>
           ` : ""}
+          <div style="display:flex; justify-content:flex-end; margin-bottom:6px;">
+            <button class="mini-btn" style="width:auto; padding:0 8px;" id="sort-bag-btn">Sort & Stack Bag</button>
+          </div>
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
@@ -3241,6 +3276,13 @@
             </div>
           </div>
         `;
+
+        document.getElementById("sort-bag-btn").onclick = () => {
+          game.inventory = sortAndStackItems(game.inventory);
+          saveGame(false);
+          updateHud();
+          renderModal();
+        };
 
         const cancelMoveBtn = document.getElementById("cancel-move-btn");
         if (cancelMoveBtn) {
@@ -3309,11 +3351,7 @@
           </div>
         `;
         modalBody.querySelectorAll("[data-focus]").forEach((btn) => {
-          btn.onclick = () => {
-            game.combatFocus = btn.dataset.focus;
-            saveGame(false);
-            renderModal();
-          };
+          btn.onclick = () => { game.combatFocus = btn.dataset.focus; saveGame(false); renderModal(); };
         });
         modalBody.querySelectorAll("[data-st]").forEach((el) => { el.onclick = () => { game.statTab = el.dataset.st; renderModal(); }; });
         const hpPlus = document.getElementById("hp-plus");
@@ -3447,10 +3485,24 @@
       game.camera.x += (game.player.x - game.camera.x) * Math.min(1, dt * 8);
       game.camera.y += (game.player.y - game.camera.y) * Math.min(1, dt * 8);
 
+      if (game.holdingAction && ["woodcutting", "mining", "fishing"].includes(game.mode)) {
+        const pool = getInRadiusNodePool(game.mode, now);
+        game.activeGatherNode = pool[0] || null;
+        if (game.activeGatherNode) {
+          game.gatherProgressMs += dt * 1000;
+        } else {
+          game.gatherProgressMs = 0;
+        }
+      } else {
+        game.gatherProgressMs = 0;
+        game.activeGatherNode = null;
+      }
+
       if (game.actionCooldown > 0) game.actionCooldown = Math.max(0, game.actionCooldown - dt);
       if (game.holdingAction && game.actionCooldown <= 0) {
         runActionTick(now);
         game.actionCooldown = 0.65;
+        game.gatherProgressMs = 0;
       }
 
       for (let i = game.telegraphs.length - 1; i >= 0; i--) {
@@ -3542,7 +3594,7 @@
       for (let i = game.floating.length - 1; i >= 0; i--) {
         game.floating[i].y -= 24 * dt;
         game.floating[i].life -= dt;
-        if (game.floating[i].life <= 0) game.floating.splice(i, 1);
+        if (game.floating[i].life <= 0) game.floating[i].splice(i, 1);
       }
 
       drawWorld(now);
