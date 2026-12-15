@@ -50,7 +50,7 @@
       z-index: 12;
       pointer-events: none;
       text-align: right;
-      max-width: 168px;
+      max-width: 176px;
     }
     .zone-sub {
       font-size: 9.5px;
@@ -61,7 +61,7 @@
       position: absolute;
       left: 10px;
       top: max(8px, env(safe-area-inset-top));
-      max-width: min(300px, calc(100vw - 180px));
+      max-width: min(300px, calc(100vw - 190px));
       font-size: 10.5px;
       font-weight: 900;
       line-height: 1.32;
@@ -72,26 +72,31 @@
     .chat-line.sys { color: #9be564; }
     .chat-line.combat { color: #ffe07d; }
 
-    .side-badge {
+    .side-stack {
       position: absolute;
       right: 10px;
-      top: 35%;
+      top: 34%;
       transform: translateY(-50%);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      z-index: 12;
+    }
+    .side-badge {
       background: #c78b36;
       border: 3px solid #4a2c12;
       border-radius: 8px;
-      padding: 6px 8px;
+      padding: 5px 7px;
       box-shadow: 0 3px 0 #2b1809;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 3px;
+      gap: 2px;
       cursor: pointer;
-      z-index: 12;
     }
-    .side-badge .lamp { font-size: 20px; }
+    .side-badge .lamp { font-size: 18px; }
     .side-badge .count {
-      font-size: 10px;
+      font-size: 9.5px;
       font-weight: 900;
       color: #fff4d2;
       text-shadow: 1px 1px 0 #3b2009;
@@ -185,10 +190,10 @@
       .zone-banner {
         font-size: 10px;
         padding: 4px 6px;
-        max-width: 142px;
+        max-width: 148px;
       }
       .chat-feed {
-        max-width: calc(100vw - 160px);
+        max-width: calc(100vw - 165px);
         font-size: 10px;
       }
     }
@@ -347,7 +352,7 @@
     }
     .nav-pills {
       display: flex;
-      gap: 5px;
+      gap: 4px;
       align-items: center;
       flex-wrap: wrap;
     }
@@ -356,9 +361,9 @@
       border: 2px solid #3d220c;
       color: #fff3d1;
       font-weight: 900;
-      font-size: 11px;
-      height: 30px;
-      padding: 0 7px;
+      font-size: 10.5px;
+      height: 28px;
+      padding: 0 6px;
       border-radius: 5px;
       cursor: pointer;
     }
@@ -367,8 +372,8 @@
       border: 2px solid #3d220c;
       color: #fff;
       font-weight: 900;
-      min-width: 30px;
-      height: 30px;
+      min-width: 28px;
+      height: 28px;
       padding: 0 6px;
       border-radius: 5px;
       cursor: pointer;
@@ -798,6 +803,18 @@
       text-align: center;
     }
     .wp-btn:active { transform: translateY(1px); }
+    textarea.save-box {
+      width: 100%;
+      height: 82px;
+      background: #f6ebd4;
+      border: 2px solid #3d220c;
+      border-radius: 5px;
+      padding: 6px;
+      font-size: 10px;
+      color: #261406;
+      resize: none;
+      user-select: text;
+    }
   </style>
 </head>
 <body>
@@ -810,13 +827,19 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: All Aros systems online!</div>
-      <div class="chat-line combat">WavyJaVy: Bosses, craft & roads ready</div>
+      <div class="chat-line sys">Stovey: v21 T1-T8, Slayer & Offline Ready!</div>
+      <div class="chat-line combat">WavyJaVy: Boss phases & batch craft active</div>
     </div>
 
-    <div class="side-badge" id="event-badge" title="Aros Bank Vault">
-      <span class="lamp">🏦</span>
-      <span class="count" id="badge-count">BANK</span>
+    <div class="side-stack">
+      <div class="side-badge" id="event-badge" title="Aros Bank Vault">
+        <span class="lamp">🏦</span>
+        <span class="count">BANK</span>
+      </div>
+      <div class="side-badge" id="slayer-badge" title="Slayer Bounties">
+        <span class="lamp">💀</span>
+        <span class="count" id="slayer-badge-txt">TASK</span>
+      </div>
     </div>
 
     <div class="pickup-btn" id="pickup-btn" title="Pick up ground drop">🧪</div>
@@ -847,8 +870,10 @@
           <div class="nav-pills">
             <button class="nav-tab-btn" id="switch-stats">Stats</button>
             <button class="nav-tab-btn" id="switch-skills">Skills</button>
+            <button class="nav-tab-btn" id="switch-slayer">Slayer</button>
             <button class="nav-tab-btn" id="switch-bank">Bank</button>
             <button class="nav-tab-btn" id="switch-dex">Dex</button>
+            <button class="nav-tab-btn" id="switch-backup">Save</button>
             <button class="close-btn" id="close-modal">✕</button>
           </div>
         </div>
@@ -869,7 +894,8 @@
   </div>
 
   <script>
-    const SAVE_KEY = "curseidle_save_v20";
+    const SAVE_KEY = "curseidle_save_v21";
+    const LEGACY_SAVE_KEYS = ["curseidle_save_v20", "curseidle_save_v19"];
     const MAX_SKILL_LEVEL = 120;
     const MAX_COMBAT_LEVEL = 250;
     const GATHER_RADIUS = 180;
@@ -877,12 +903,12 @@
     const WORLD_SIZE = 12000;
 
     const REGIONS = [
-      { id: "deepwoods", name: "Nature Woods (War Bat & Elder)", x: 600, y: 600, w: 4600, h: 4600, ground: "#7d8c38", edge: "#4a541e", speckle: "#9c6e2b", levelRange: "T3 • Lv 25–70" },
-      { id: "wintermist", name: "Frozen Tunnels (Ancient Bat)", x: 5200, y: 600, w: 6200, h: 4600, ground: "#d6e4ee", edge: "#8da9bd", speckle: "#b8cddc", levelRange: "T6 • Lv 110–140" },
-      { id: "brightleaf", name: "Verdant Frontier (T1–T2)", x: 600, y: 5200, w: 4600, h: 4200, ground: "#699c43", edge: "#3f6325", speckle: "#558235", levelRange: "T1–T2 • Lv 1–53" },
-      { id: "shadowdune", name: "Desert & Mummy Crypts", x: 5200, y: 5200, w: 3200, h: 4200, ground: "#d6b063", edge: "#9c7b38", speckle: "#bd964b", levelRange: "T4–T6 • Lv 65–160" },
-      { id: "ashfall", name: "Varaxis & Nydarax Lair", x: 8400, y: 5200, w: 3000, h: 4200, ground: "#5c4d4d", edge: "#332828", speckle: "#785c5c", levelRange: "T7–T8 • Lv 165–250" },
-      { id: "aros_coast", name: "Aros Coast & Docks", x: 600, y: 9400, w: 10800, h: 1600, ground: "#cbb57e", edge: "#8f7d50", speckle: "#b39d67", levelRange: "Fishing & T4–T6" }
+      { id: "deepwoods", name: "Nature Woods (T3–T4)", x: 600, y: 600, w: 4600, h: 4600, ground: "#7d8c38", edge: "#4a541e", speckle: "#9c6e2b", levelRange: "T3–T4 • Lv 25–85" },
+      { id: "wintermist", name: "Frozen Tunnels (T6–T7)", x: 5200, y: 600, w: 6200, h: 4600, ground: "#d6e4ee", edge: "#8da9bd", speckle: "#b8cddc", levelRange: "T6–T7 • Lv 110–185" },
+      { id: "brightleaf", name: "Verdant Frontier (T1–T2)", x: 600, y: 5200, w: 4600, h: 4200, ground: "#699c43", edge: "#3f6325", speckle: "#558235", levelRange: "T1–T2 • Lv 1–55" },
+      { id: "shadowdune", name: "Desert & Mummy Crypts (T5–T6)", x: 5200, y: 5200, w: 3200, h: 4200, ground: "#d6b063", edge: "#9c7b38", speckle: "#bd964b", levelRange: "T5–T6 • Lv 90–160" },
+      { id: "ashfall", name: "Varaxis & Nydarax Lair (T7–T8)", x: 8400, y: 5200, w: 3000, h: 4200, ground: "#5c4d4d", edge: "#332828", speckle: "#785c5c", levelRange: "T7–T8 • Lv 175–250" },
+      { id: "aros_coast", name: "Aros Coast & Docks (T1–T8)", x: 600, y: 9400, w: 10800, h: 1600, ground: "#cbb57e", edge: "#8f7d50", speckle: "#b39d67", levelRange: "Fishing & T4–T6" }
     ];
 
     const LAKES = [
@@ -898,13 +924,20 @@
       { x: 5200, y: 10120, w: 250, h: 150, label: "HARBOR DOCKS" }
     ];
 
+    const PORTALS = [
+      { x: 2710, y: 6320, toX: 2000, toY: 2300, label: "🌀 Portal: Nature Grove" },
+      { x: 1920, y: 2230, toX: 8900, toY: 2300, label: "🌀 Portal: Frozen Tunnels" },
+      { x: 8980, y: 2230, toX: 9800, toY: 7200, label: "🌀 Portal: Nydarax Lair" },
+      { x: 9690, y: 7180, toX: 2600, toY: 6400, label: "🌀 Portal: Verdant Camp" }
+    ];
+
     const WAYPOINTS = [
-      { name: "🏠 Verdant Spawn", x: 2600, y: 6400 },
-      { name: "🌿 Nature Elder Grove", x: 2000, y: 2300 },
-      { name: "❄️ Ancient War Bat", x: 8900, y: 2300 },
-      { name: "🏜️ Mummy & Desert", x: 6700, y: 7100 },
-      { name: "🕷️ Umbra & Nydarax", x: 9800, y: 7200 },
-      { name: "⛵ Aros Docks", x: 5200, y: 10150 }
+      { name: "🏠 Verdant Spawn (T1–T2)", x: 2600, y: 6400 },
+      { name: "🌿 Nature Grove (T3–T4)", x: 2000, y: 2300 },
+      { name: "❄️ Frozen Tunnels (T6–T7)", x: 8900, y: 2300 },
+      { name: "🏜️ Mummy Crypts (T5–T6)", x: 6700, y: 7100 },
+      { name: "🕷️ Nydarax Lair (T7–T8)", x: 9800, y: 7200 },
+      { name: "⛵ Aros Docks (T1–T8 Fish)", x: 5200, y: 10150 }
     ];
 
     const ROADS = [
@@ -912,6 +945,17 @@
       { x: 2540, y: 1800, w: 130, h: 8600 },
       { x: 6640, y: 2200, w: 130, h: 8200 },
       { x: 2000, y: 2240, w: 7000, h: 130 }
+    ];
+
+    const SLAYER_POOL = [
+      { targetName: "Chicken", qty: 5, rewardGold: 850, rewardGems: 1, rewardXp: 900 },
+      { targetName: "Forest Fiend", qty: 4, rewardGold: 1600, rewardGems: 1, rewardXp: 2400 },
+      { targetName: "War Bat (Boss)", qty: 2, rewardGold: 2400, rewardGems: 2, rewardXp: 3800 },
+      { targetName: "Nature Elder (Boss)", qty: 2, rewardGold: 4200, rewardGems: 3, rewardXp: 6800 },
+      { targetName: "Rock Demon (Boss)", qty: 2, rewardGold: 5600, rewardGems: 3, rewardXp: 9400 },
+      { targetName: "Mummy Boss", qty: 2, rewardGold: 7400, rewardGems: 4, rewardXp: 13000 },
+      { targetName: "Umbra (Boss)", qty: 2, rewardGold: 9800, rewardGems: 5, rewardXp: 16500 },
+      { targetName: "Nydarax (Boss)", qty: 1, rewardGold: 14500, rewardGems: 6, rewardXp: 23000 }
     ];
 
     const CRAFT_RECIPES = {
@@ -927,7 +971,7 @@
       },
       smithing: {
         skill: "smithing",
-        label: "Forge Runic Blade",
+        label: "Forge Runic Blade (T7)",
         inIcon: "💠",
         inQty: 3,
         outIcon: "🗡️",
@@ -937,7 +981,7 @@
       },
       crafting: {
         skill: "crafting",
-        label: "Craft Focus Charm",
+        label: "Craft Focus Charm (T4)",
         inIcon: "🪵",
         inQty: 4,
         outIcon: "📿",
@@ -957,52 +1001,54 @@
       },
       spellbinding: {
         skill: "spellbinding",
-        label: "Bind Nature Staff",
-        inIcon: "🔮",
-        inQty: 4,
-        outIcon: "🪄",
+        label: "Bind Nydarax Crown (T8)",
+        inIcon: "🕸️",
+        inQty: 2,
+        outIcon: "👑",
         outQty: 1,
-        xp: 290,
-        desc: "4x Rune Essence → 1x Nature Staff (+36 STR)"
+        xp: 450,
+        desc: "2x Nydarax Relic → 1x Nydarax Crown (+68 STR, +45 DEF)"
       }
     };
 
     const SHOP_ITEMS = [
       { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
       { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
-      { id: "nature_staff", name: "Nature Staff", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Nature Elder staff (+36 STR, +28 ACC)" },
-      { id: "glacial_blade", name: "Glacial Blade", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Frozen blade (+46 STR, +30 ACC)" },
-      { id: "focus_amulet", name: "Amulet of Focus", icon: "📿", qty: 1, costGold: 0, costGems: 12, desc: "Rock Demon charm (+14 STR, +55 HP)" }
+      { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Automatically picks up nearby drops" },
+      { id: "nature_staff", name: "Nature Staff (T4)", icon: "🪄", qty: 1, costGold: 0, costGems: 15, desc: "Nature Elder staff (+36 STR, +28 ACC)" },
+      { id: "glacial_blade", name: "Glacial Blade (T6)", icon: "🧊", qty: 1, costGold: 0, costGems: 20, desc: "Frozen blade (+46 STR, +30 ACC)" },
+      { id: "nydarax_crown", name: "Nydarax Crown (T8)", icon: "👑", qty: 1, costGold: 0, costGems: 35, desc: "Apex T8 helm (+68 STR, +45 DEF, +220 HP)" }
     ];
 
     const GEAR_CATALOG = {
-      "⚔️": { slot: "weapon", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
-      "🪄": { slot: "weapon", name: "Nature Staff", reqLv: 35, str: 36, acc: 28, def: 6, hp: 35, lore: "Channeling staff rooted in the Nature Elder's grove." },
-      "🗡️": { slot: "weapon", name: "Umbra Fang", reqLv: 75, str: 48, acc: 32, def: 10, hp: 60, lore: "Jagged draconic fang forged from Umbra's lair." },
-      "🧊": { slot: "weapon", name: "Glacial Blade", reqLv: 65, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in the Frozen Tunnels with heavy piercing bite." },
-      "🪖": { slot: "helm", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
-      "🦺": { slot: "chest", name: "Mummy Wraps", reqLv: 25, str: 10, acc: 8, def: 22, hp: 115, lore: "Ancient cursed linen bound with pharaoh wardings." },
-      "🛡️": { slot: "shield", name: "Deadrock Shield", reqLv: 45, str: 8, acc: 4, def: 28, hp: 120, lore: "Hewn from deep mine stone; prized against Rock Demon hits." },
-      "🥾": { slot: "boots", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
-      "💍": { slot: "ring", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
-      "📿": { slot: "amulet", name: "Amulet of Focus", reqLv: 30, str: 14, acc: 14, def: 8, hp: 55, lore: "Focused charm granting steady stamina and strike power." },
-      "🧥": { slot: "cape", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." }
+      "⚔️": { slot: "weapon", tier: "T1", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
+      "🥾": { slot: "boots", tier: "T2", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
+      "🪖": { slot: "helm", tier: "T2", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
+      "🧥": { slot: "cape", tier: "T3", name: "Ranger Cape", reqLv: 15, str: 6, acc: 12, def: 10, hp: 35, lore: "Woven cloak worn by wanderers across Aros." },
+      "💍": { slot: "ring", tier: "T3", name: "Swift Ring", reqLv: 25, str: 10, acc: 15, def: 4, hp: 25, lore: "Band etched for sharper accuracy and strike flow." },
+      "🦺": { slot: "chest", tier: "T4", name: "Mummy Wraps", reqLv: 25, str: 10, acc: 8, def: 22, hp: 115, lore: "Ancient cursed linen bound with pharaoh wardings." },
+      "📿": { slot: "amulet", tier: "T4", name: "Amulet of Focus", reqLv: 30, str: 14, acc: 14, def: 8, hp: 55, lore: "Focused charm granting steady stamina and strike power." },
+      "🪄": { slot: "weapon", tier: "T4", name: "Nature Staff", reqLv: 35, str: 36, acc: 28, def: 6, hp: 35, lore: "Channeling staff rooted in the Nature Elder's grove." },
+      "🛡️": { slot: "shield", tier: "T5", name: "Deadrock Shield", reqLv: 45, str: 8, acc: 4, def: 28, hp: 120, lore: "Hewn from deep mine stone; prized against Rock Demon hits." },
+      "🧊": { slot: "weapon", tier: "T6", name: "Glacial Blade", reqLv: 65, str: 46, acc: 30, def: 8, hp: 45, lore: "Tempered in the Frozen Tunnels with heavy piercing bite." },
+      "🗡️": { slot: "weapon", tier: "T7", name: "Umbra Fang", reqLv: 75, str: 56, acc: 36, def: 12, hp: 75, lore: "Jagged draconic fang forged from Umbra's lair." },
+      "👑": { slot: "helm", tier: "T8", name: "Nydarax Crown", reqLv: 180, str: 68, acc: 42, def: 45, hp: 220, lore: "Apex T8 crown infused with Nydarax's shadow essence." }
     };
 
     const ITEM_DETAILS = {
-      "🐟": { name: "Raw Fish", heal: 120, desc: "Freshly caught fish. Restores +120 HP when used." },
-      "🦐": { name: "Raw Shrimp", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
-      "🦀": { name: "Crab Claw", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
-      "🪵": { name: "Timber Log", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
-      "🔮": { name: "Rune Essence", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
-      "💠": { name: "Runic Ore", heal: 0, desc: "High-tier ore veined with runic energy." },
-      "💎": { name: "Gemstone", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
+      "🐟": { name: "Raw Fish (T1–T3)", heal: 120, desc: "Freshly caught fish. Restores +120 HP when used." },
+      "🦐": { name: "Raw Shrimp (T2–T4)", heal: 90, desc: "Coastal shrimp. Restores +90 HP when used." },
+      "🦀": { name: "Crab Claw (T5–T6)", heal: 220, desc: "Meaty harbor crustacean claw. Restores +220 HP when used." },
+      "🪵": { name: "Timber Log (T1–T8)", heal: 0, desc: "Chopped wood from Aros trees. Used for Crafting and Smithing." },
+      "🔮": { name: "Rune Essence (T1–T5)", heal: 0, desc: "Arcane mineral shard mined from essence nodes and Spellbinding." },
+      "💠": { name: "Runic Ore (T6–T8)", heal: 0, desc: "High-tier ore veined with runic energy." },
+      "💎": { name: "Gemstone (T5–T8)", heal: 0, desc: "Cut crystal used in jewelry, crafting, and trade." },
       "🧪": { name: "Health Flask", heal: 150, desc: "Restores 150 health immediately when consumed." },
       "🥩": { name: "Prime Meat", heal: 260, desc: "Hearty cut from beasts. Restores +260 HP when used." },
       "🍖": { name: "Hearty Roast", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
-      "✨": { name: "Fishing Fragment", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
-      "🕸️": { name: "Nydarax Relic", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
-      "🦇": { name: "Bat Wing", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
+      "✨": { name: "Fishing Fragment (T7–T8)", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
+      "🕸️": { name: "Nydarax Relic (T8)", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
+      "🦇": { name: "Bat Wing (T3–T6)", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
     };
 
     const wrap = document.getElementById("game-wrap");
@@ -1019,6 +1065,10 @@
       gold: 13925863,
       gems: 100,
       mode: "combat",
+      combatFocus: "balanced",
+      autoLootUnlocked: false,
+      lastSavedAt: Date.now(),
+      slayerTask: { targetName: "Forest Fiend", needed: 4, progress: 0, rewardGold: 1600, rewardGems: 1, rewardXp: 2400 },
       holdingAction: false,
       actionCooldown: 0,
       mobAttackTimer: 0,
@@ -1031,8 +1081,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: All Aros systems online!" },
-        { cls: "combat", text: "WavyJaVy: Bosses, craft & roads ready" }
+        { cls: "sys", text: "Stovey: v21 T1-T8, Slayer & Offline Ready!" },
+        { cls: "combat", text: "WavyJaVy: Boss phases & batch craft active" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1048,14 +1098,14 @@
       mapPan: { x: 0, y: 0 },
       mapDrag: { active: false, lastX: 0, lastY: 0 },
       skills: [
-        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "T1–T8 Logs (Pine/Oak/Elder)" },
-        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence & T1–T8 Ore" },
-        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish, 🦐 Shrimp & ✨ Fragment" },
-        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "4x 🪵 → 📿 Amulet of Focus" },
-        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "2x 🥩 → 1x 🍖 Hearty Roast" },
-        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "3x 💠 → 1x 🗡️ Umbra Fang" },
-        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368", resource: "2x 🔮 → 2x 🧪 Health Flask" },
-        { id: "spellbinding", name: "Spellbinding", icon: "✨", level: 44, xp: 320, nextXp: 1000, color: "#8a5cf6", resource: "4x 🔮 → 1x 🪄 Nature Staff" }
+        { id: "woodcutting", name: "Woodcutting", icon: "🪓", level: 66, xp: 640, nextXp: 1000, color: "#8c5828", resource: "T1–T8 Logs (Pine/Oak/Elder/Frost)" },
+        { id: "mining", name: "Mining", icon: "⛏️", level: 59, xp: 780, nextXp: 1000, color: "#6c7a89", resource: "🔮 Rune Essence (T1–T5) & 💠 Runic Ore (T6–T8)" },
+        { id: "fishing", name: "Fishing", icon: "🎣", level: 78, xp: 1000, nextXp: 1000, color: "#3898c8", resource: "🐟 Fish (T1–T3), 🦐 Shrimp (T4) & ✨ Fragment (T7–T8)" },
+        { id: "crafting", name: "Crafting", icon: "🔨", level: 1, xp: 150, nextXp: 1000, color: "#b87a3d", resource: "4x 🪵 → 📿 Amulet of Focus (T4)" },
+        { id: "cooking", name: "Cooking", icon: "🍳", level: 101, xp: 880, nextXp: 1000, color: "#d97736", resource: "2x 🥩 → 1x 🍖 Hearty Roast (+350 HP)" },
+        { id: "smithing", name: "Smithing", icon: "🔥", level: 73, xp: 520, nextXp: 1000, color: "#c94a38", resource: "3x 💠 → 1x 🗡️ Umbra Fang (T7)" },
+        { id: "alchemy", name: "Alchemy", icon: "🧪", level: 65, xp: 400, nextXp: 1000, color: "#58b368", resource: "2x 🔮 → 2x 🧪 Health Flask (+150 HP)" },
+        { id: "spellbinding", name: "Spellbinding", icon: "✨", level: 44, xp: 320, nextXp: 1000, color: "#8a5cf6", resource: "2x 🕸️ → 1x 👑 Nydarax Crown (T8)" }
       ],
       gear: {
         helm: { icon: "🪖", name: "Steel Helm" },
@@ -1099,35 +1149,36 @@
         { icon: "🌳", unlocked: true }, { icon: "🔥", unlocked: true }, { icon: "👑", unlocked: true }
       ],
       mobs: [
-        { id: "c1", name: "Chicken", lv: 1, x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken", isBoss: false },
-        { id: "sl1", name: "Slime", lv: 4, x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 70, maxHp: 70, atk: 6, gold: 50, xp: 160, dropIcon: "🔮", respawnAt: 0, flashUntil: 0, kind: "chicken", isBoss: false },
-        { id: "f1", name: "Forest Fiend", lv: 53, x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, flashUntil: 0, kind: "fiend", isBoss: false },
-        { id: "wb1", name: "War Bat (Boss)", lv: 25, x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 820, maxHp: 820, atk: 24, gold: 160, xp: 1650, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: true },
-        { id: "ne1", name: "Nature Elder (Boss)", lv: 70, x: 2180, y: 2140, homeX: 2180, homeY: 2140, hp: 1650, maxHp: 1650, atk: 42, gold: 300, xp: 3200, dropIcon: "🪄", respawnAt: 0, flashUntil: 0, kind: "golem", isBoss: true },
-        { id: "w2", name: "Timber Wolf", lv: 35, x: 2360, y: 2260, homeX: 2360, homeY: 2260, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, flashUntil: 0, kind: "wolf", isBoss: false },
-        { id: "rd1", name: "Rock Demon (Boss)", lv: 110, x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 2200, maxHp: 2200, atk: 56, gold: 380, xp: 4600, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "golem", isBoss: true },
-        { id: "mb1", name: "Mummy Boss", lv: 145, x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 2950, maxHp: 2950, atk: 70, gold: 520, xp: 6500, dropIcon: "💎", respawnAt: 0, flashUntil: 0, kind: "stalker", isBoss: true },
-        { id: "awb1", name: "Ancient War Bat (Boss)", lv: 120, x: 8720, y: 2140, homeX: 8720, homeY: 2140, hp: 2450, maxHp: 2450, atk: 62, gold: 430, xp: 5250, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: true },
-        { id: "fw2", name: "Frost Wyvern", lv: 110, x: 9040, y: 2360, homeX: 9040, homeY: 2360, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: false },
-        { id: "ub1", name: "Umbra (Boss)", lv: 195, x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 3600, maxHp: 3600, atk: 84, gold: 680, xp: 8100, dropIcon: "🗡️", respawnAt: 0, flashUntil: 0, kind: "demon", isBoss: true },
-        { id: "ny1", name: "Nydarax (Boss)", lv: 250, x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 4800, maxHp: 4800, atk: 102, gold: 980, xp: 11200, dropIcon: "🕸️", respawnAt: 0, flashUntil: 0, kind: "demon", isBoss: true },
-        { id: "cr1", name: "King Crab", lv: 95, x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, flashUntil: 0, kind: "crab", isBoss: false }
+        { id: "c1", name: "Chicken", lv: 1, tier: "T1", x: 2320, y: 6220, homeX: 2320, homeY: 6220, hp: 35, maxHp: 35, atk: 4, gold: 45, xp: 120, dropIcon: "🍖", respawnAt: 0, flashUntil: 0, kind: "chicken", isBoss: false, mechanic: "Peck" },
+        { id: "sl1", name: "Slime", lv: 4, tier: "T1", x: 2240, y: 6320, homeX: 2240, homeY: 6320, hp: 70, maxHp: 70, atk: 6, gold: 50, xp: 160, dropIcon: "🔮", respawnAt: 0, flashUntil: 0, kind: "chicken", isBoss: false, mechanic: "Ooze" },
+        { id: "f1", name: "Forest Fiend", lv: 53, tier: "T2", x: 2920, y: 6320, homeX: 2920, homeY: 6320, hp: 640, maxHp: 640, atk: 24, gold: 65, xp: 1080, dropIcon: "🧪", respawnAt: 0, flashUntil: 0, kind: "fiend", isBoss: false, mechanic: "Claw" },
+        { id: "wb1", name: "War Bat (Boss)", lv: 25, tier: "T3", x: 3040, y: 6460, homeX: 3040, homeY: 6460, hp: 820, maxHp: 820, atk: 24, gold: 160, xp: 1650, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: true, mechanic: "SONIC SCREECH" },
+        { id: "ne1", name: "Nature Elder (Boss)", lv: 70, tier: "T4", x: 2180, y: 2140, homeX: 2180, homeY: 2140, hp: 1650, maxHp: 1650, atk: 42, gold: 300, xp: 3200, dropIcon: "🪄", respawnAt: 0, flashUntil: 0, kind: "golem", isBoss: true, mechanic: "ROOT SLAM" },
+        { id: "w2", name: "Timber Wolf", lv: 35, tier: "T3", x: 2360, y: 2260, homeX: 2360, homeY: 2260, hp: 420, maxHp: 420, atk: 18, gold: 55, xp: 760, dropIcon: "🥩", respawnAt: 0, flashUntil: 0, kind: "wolf", isBoss: false, mechanic: "Bite" },
+        { id: "rd1", name: "Rock Demon (Boss)", lv: 110, tier: "T5", x: 6820, y: 7020, homeX: 6820, homeY: 7020, hp: 2200, maxHp: 2200, atk: 56, gold: 380, xp: 4600, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "golem", isBoss: true, mechanic: "QUAKE CRUSH" },
+        { id: "mb1", name: "Mummy Boss", lv: 145, tier: "T6", x: 7020, y: 7220, homeX: 7020, homeY: 7220, hp: 2950, maxHp: 2950, atk: 70, gold: 520, xp: 6500, dropIcon: "💎", respawnAt: 0, flashUntil: 0, kind: "stalker", isBoss: true, mechanic: "CURSE HEX" },
+        { id: "awb1", name: "Ancient War Bat (Boss)", lv: 120, tier: "T6", x: 8720, y: 2140, homeX: 8720, homeY: 2140, hp: 2450, maxHp: 2450, atk: 62, gold: 430, xp: 5250, dropIcon: "🦇", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: true, mechanic: "FROST DIVE" },
+        { id: "fw2", name: "Frost Wyvern", lv: 110, tier: "T6", x: 9040, y: 2360, homeX: 9040, homeY: 2360, hp: 1850, maxHp: 1850, atk: 55, gold: 230, xp: 3900, dropIcon: "💠", respawnAt: 0, flashUntil: 0, kind: "wyvern", isBoss: false, mechanic: "Frost Breath" },
+        { id: "ub1", name: "Umbra (Boss)", lv: 195, tier: "T7", x: 9680, y: 7080, homeX: 9680, homeY: 7080, hp: 3600, maxHp: 3600, atk: 84, gold: 680, xp: 8100, dropIcon: "🗡️", respawnAt: 0, flashUntil: 0, kind: "demon", isBoss: true, mechanic: "SHADOW NOVA" },
+        { id: "ny1", name: "Nydarax (Boss)", lv: 250, tier: "T8", x: 10120, y: 7340, homeX: 10120, homeY: 7340, hp: 4800, maxHp: 4800, atk: 102, gold: 980, xp: 11200, dropIcon: "🕸️", respawnAt: 0, flashUntil: 0, kind: "demon", isBoss: true, mechanic: "VENOM WEB" },
+        { id: "cr1", name: "King Crab", lv: 95, tier: "T5", x: 5340, y: 10040, homeX: 5340, homeY: 10040, hp: 1420, maxHp: 1420, atk: 46, gold: 175, xp: 2950, dropIcon: "🦀", respawnAt: 0, flashUntil: 0, kind: "crab", isBoss: false, mechanic: "Clamp" }
       ],
       props: [
-        { x: 2120, y: 6080, kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
-        { x: 2020, y: 6540, kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
-        { x: 1760, y: 2360, kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 165, depletedUntil: 0 },
-        { x: 2140, y: 2480, kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 185, depletedUntil: 0 },
-        { x: 8640, y: 2420, kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 220, depletedUntil: 0 },
-        { x: 2740, y: 6160, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 2810, y: 6190, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
-        { x: 2420, y: 2040, kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 240, depletedUntil: 0 },
-        { x: 8540, y: 2060, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
-        { x: 9120, y: 2140, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 280, depletedUntil: 0 },
-        { x: 9520, y: 6940, kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 310, depletedUntil: 0 },
-        { x: 5120, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
-        { x: 5260, y: 10260, kind: "fish_spot", skill: "fishing", itemIcon: "✨", xpGain: 210, depletedUntil: 0 },
-        { x: 1450, y: 3900, kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 185, depletedUntil: 0 }
+        { x: 2120, y: 6080, tier: "T1", kind: "pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 140, depletedUntil: 0 },
+        { x: 2020, y: 6540, tier: "T2", kind: "oak", skill: "woodcutting", itemIcon: "🪵", xpGain: 180, depletedUntil: 0 },
+        { x: 1760, y: 2360, tier: "T3", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 210, depletedUntil: 0 },
+        { x: 2140, y: 2480, tier: "T4", kind: "autumn", skill: "woodcutting", itemIcon: "🪵", xpGain: 245, depletedUntil: 0 },
+        { x: 8640, y: 2420, tier: "T6", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 310, depletedUntil: 0 },
+        { x: 9460, y: 7040, tier: "T8", kind: "snow_pine", skill: "woodcutting", itemIcon: "🪵", xpGain: 390, depletedUntil: 0 },
+        { x: 2740, y: 6160, tier: "T1", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 210, depletedUntil: 0 },
+        { x: 2810, y: 6190, tier: "T2", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 235, depletedUntil: 0 },
+        { x: 2420, y: 2040, tier: "T4", kind: "essence", skill: "mining", itemIcon: "🔮", xpGain: 275, depletedUntil: 0 },
+        { x: 8540, y: 2060, tier: "T6", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 340, depletedUntil: 0 },
+        { x: 9120, y: 2140, tier: "T7", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 380, depletedUntil: 0 },
+        { x: 9520, y: 6940, tier: "T8", kind: "rune_rock", skill: "mining", itemIcon: "💠", xpGain: 430, depletedUntil: 0 },
+        { x: 5120, y: 10260, tier: "T1–T3", kind: "fish_spot", skill: "fishing", itemIcon: "🐟", xpGain: 175, depletedUntil: 0 },
+        { x: 5260, y: 10260, tier: "T7–T8", kind: "fish_spot", skill: "fishing", itemIcon: "✨", xpGain: 320, depletedUntil: 0 },
+        { x: 1450, y: 3900, tier: "T4–T5", kind: "fish_spot", skill: "fishing", itemIcon: "🦐", xpGain: 235, depletedUntil: 0 }
       ]
     };
 
@@ -1160,6 +1211,30 @@
         }
       }
       return false;
+    }
+
+    function collidesWithObstacle(nx, ny) {
+      for (const lk of LAKES) {
+        const dx = (nx - lk.x) / (lk.rx - 14);
+        const dy = (ny - lk.y) / (lk.ry - 14);
+        if (dx * dx + dy * dy < 1) return true;
+      }
+      for (const pr of game.props) {
+        if (pr.skill === "fishing" || pr.depletedUntil > performance.now()) continue;
+        if (Math.hypot(nx - pr.x, ny - pr.y) < 22) return true;
+      }
+      return false;
+    }
+
+    function movePlayerWithCollision(dx, dy) {
+      const nextX = Math.max(624, Math.min(11376, game.player.x + dx));
+      const nextY = Math.max(624, Math.min(10976, game.player.y + dy));
+      if (!collidesWithObstacle(nextX, game.player.y)) {
+        game.player.x = nextX;
+      }
+      if (!collidesWithObstacle(game.player.x, nextY)) {
+        game.player.y = nextY;
+      }
     }
 
     function clampPlayerToWorld() {
@@ -1250,23 +1325,54 @@
       return left === 0;
     }
 
-    function runCraftRecipe(recipeKey) {
+    function runCraftRecipe(recipeKey, batchCount = 1) {
       const rec = CRAFT_RECIPES[recipeKey];
       if (!rec) return false;
-      if (getBagCount(rec.inIcon) < rec.inQty) {
+      const maxAffordable = Math.floor(getBagCount(rec.inIcon) / rec.inQty);
+      const crafts = batchCount === -1 ? maxAffordable : Math.min(batchCount, maxAffordable);
+      if (crafts <= 0) {
         spawnFloat(game.player.x, game.player.y - 72, `Need ${rec.inQty}x ${rec.inIcon}`, "#ff9e64", 13);
         pushLog("sys", `Need ${rec.inQty}x ${rec.inIcon} for ${rec.label}`);
         return false;
       }
-      consumeFromBag(rec.inIcon, rec.inQty);
-      addInventoryItem(rec.outIcon, rec.outQty);
-      grantSkillXp(rec.skill, rec.xp);
-      spawnFloat(game.player.x, game.player.y - 68, `+${rec.outQty}x ${rec.outIcon} (+${rec.xp} XP)`, "#7ef06b", 13);
-      pushLog("sys", `${rec.label}: +${rec.outQty}x ${rec.outIcon}`);
+      consumeFromBag(rec.inIcon, rec.inQty * crafts);
+      addInventoryItem(rec.outIcon, rec.outQty * crafts);
+      grantSkillXp(rec.skill, rec.xp * crafts);
+      spawnFloat(game.player.x, game.player.y - 68, `+${rec.outQty * crafts}x ${rec.outIcon} (+${rec.xp * crafts} XP)`, "#7ef06b", 13);
+      pushLog("sys", `${rec.label} x${crafts}: +${rec.outQty * crafts}x ${rec.outIcon}`);
       saveGame(false);
       updateHud();
-      if (game.activeModal === "skills") renderModal();
       return true;
+    }
+
+    function rollNewSlayerTask() {
+      const pick = SLAYER_POOL[Math.floor(Math.random() * SLAYER_POOL.length)];
+      game.slayerTask = {
+        targetName: pick.targetName,
+        needed: pick.qty,
+        progress: 0,
+        rewardGold: pick.rewardGold,
+        rewardGems: pick.rewardGems,
+        rewardXp: pick.rewardXp
+      };
+      saveGame(false);
+      updateHud();
+      pushLog("sys", `New Slayer Task: ${pick.qty}x ${pick.targetName}`);
+    }
+
+    function advanceSlayerProgress(mobName) {
+      if (!game.slayerTask || game.slayerTask.targetName !== mobName) return;
+      game.slayerTask.progress += 1;
+      if (game.slayerTask.progress >= game.slayerTask.needed) {
+        game.gold += game.slayerTask.rewardGold;
+        game.gems += game.slayerTask.rewardGems;
+        grantCombatXp(game.slayerTask.rewardXp);
+        spawnFloat(game.player.x, game.player.y - 112, `SLAYER COMPLETE! +${game.slayerTask.rewardGold}g +${game.slayerTask.rewardGems}💎`, "#7be0ff", 14);
+        pushLog("sys", `Slayer Complete! +${game.slayerTask.rewardGold}g, +${game.slayerTask.rewardGems}💎`);
+        rollNewSlayerTask();
+      } else {
+        updateHud();
+      }
     }
 
     function depositToBank(idx) {
@@ -1415,18 +1521,27 @@
       feed.innerHTML = game.logs.map((l) => `<div class="chat-line ${l.cls}">${l.text}</div>`).join("");
     }
 
+    function buildSavePayload() {
+      game.lastSavedAt = Date.now();
+      return {
+        version: 21,
+        lastSavedAt: game.lastSavedAt,
+        baseMaxHp: game.baseMaxHp, hp: game.hp, maxHp: game.maxHp,
+        level: game.level, xp: game.xp, nextXp: game.nextXp,
+        gold: game.gold, gems: game.gems, mode: game.mode,
+        combatFocus: game.combatFocus,
+        autoLootUnlocked: game.autoLootUnlocked,
+        slayerTask: game.slayerTask,
+        pendingFortPoints: game.pendingFortPoints, stats: game.stats,
+        gear: game.gear, skills: game.skills, inventory: game.inventory,
+        bank: game.bank, hotbar: game.hotbar,
+        player: { x: game.player.x, y: game.player.y }
+      };
+    }
+
     function saveGame(showToast = false) {
       try {
-        const payload = {
-          baseMaxHp: game.baseMaxHp, hp: game.hp, maxHp: game.maxHp,
-          level: game.level, xp: game.xp, nextXp: game.nextXp,
-          gold: game.gold, gems: game.gems, mode: game.mode,
-          pendingFortPoints: game.pendingFortPoints, stats: game.stats,
-          gear: game.gear, skills: game.skills, inventory: game.inventory,
-          bank: game.bank, hotbar: game.hotbar,
-          player: { x: game.player.x, y: game.player.y }
-        };
-        localStorage.setItem(SAVE_KEY, JSON.stringify(payload));
+        localStorage.setItem(SAVE_KEY, JSON.stringify(buildSavePayload()));
         if (showToast) {
           spawnFloat(game.player.x, game.player.y - 96, "Progress Saved", "#7ef06b", 13);
           pushLog("sys", "Progress saved automatically.");
@@ -1434,42 +1549,67 @@
       } catch (_) {}
     }
 
+    function applySaveData(data) {
+      if (!data || typeof data !== "object") return;
+      if (typeof data.baseMaxHp === "number") game.baseMaxHp = data.baseMaxHp;
+      if (typeof data.hp === "number") game.hp = data.hp;
+      if (typeof data.maxHp === "number") game.maxHp = data.maxHp;
+      if (typeof data.level === "number") game.level = Math.min(MAX_COMBAT_LEVEL, data.level);
+      if (typeof data.xp === "number") game.xp = data.xp;
+      if (typeof data.nextXp === "number") game.nextXp = data.nextXp;
+      if (typeof data.gold === "number") game.gold = data.gold;
+      if (typeof data.gems === "number") game.gems = data.gems;
+      if (typeof data.mode === "string") game.mode = data.mode;
+      if (typeof data.combatFocus === "string") game.combatFocus = data.combatFocus;
+      if (typeof data.autoLootUnlocked === "boolean") game.autoLootUnlocked = data.autoLootUnlocked;
+      if (data.slayerTask) game.slayerTask = { ...game.slayerTask, ...data.slayerTask };
+      if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
+      if (data.stats) game.stats = { ...game.stats, ...data.stats };
+      if (data.gear) game.gear = { ...game.gear, ...data.gear };
+      if (Array.isArray(data.skills)) {
+        data.skills.forEach((savedSk) => {
+          const match = game.skills.find((s) => s.id === savedSk.id);
+          if (match) Object.assign(match, savedSk);
+        });
+      }
+      if (Array.isArray(data.inventory)) game.inventory = data.inventory;
+      if (Array.isArray(data.bank)) game.bank = data.bank;
+      if (Array.isArray(data.hotbar)) game.hotbar = data.hotbar;
+      if (data.player && typeof data.player.x === "number" && typeof data.player.y === "number") {
+        game.player.x = data.player.x;
+        game.player.y = data.player.y;
+        clampPlayerToWorld();
+        game.camera.x = game.player.x;
+        game.camera.y = game.player.y;
+        game.pet.x = game.player.x - 36;
+        game.pet.y = game.player.y + 14;
+      }
+      if (game.hp <= 0) game.hp = data.maxHp || game.baseMaxHp;
+
+      if (typeof data.lastSavedAt === "number" && data.lastSavedAt > 0) {
+        const awaySec = Math.min(28800, Math.max(0, Math.floor((Date.now() - data.lastSavedAt) / 1000)));
+        if (awaySec >= 30) {
+          const ticks = Math.floor(awaySec / 10);
+          const offGold = ticks * 14;
+          const offXp = ticks * 22;
+          game.gold += offGold;
+          grantCombatXp(offXp);
+          pushLog("sys", `Away ${Math.floor(awaySec / 60)}m: +${offGold}g, +${offXp} XP`);
+        }
+      }
+    }
+
     function loadGame() {
       try {
-        const raw = localStorage.getItem(SAVE_KEY);
+        let raw = localStorage.getItem(SAVE_KEY);
+        if (!raw) {
+          for (const legKey of LEGACY_SAVE_KEYS) {
+            raw = localStorage.getItem(legKey);
+            if (raw) break;
+          }
+        }
         if (!raw) return;
-        const data = JSON.parse(raw);
-        if (typeof data.baseMaxHp === "number") game.baseMaxHp = data.baseMaxHp;
-        if (typeof data.hp === "number") game.hp = data.hp;
-        if (typeof data.maxHp === "number") game.maxHp = data.maxHp;
-        if (typeof data.level === "number") game.level = Math.min(MAX_COMBAT_LEVEL, data.level);
-        if (typeof data.xp === "number") game.xp = data.xp;
-        if (typeof data.nextXp === "number") game.nextXp = data.nextXp;
-        if (typeof data.gold === "number") game.gold = data.gold;
-        if (typeof data.gems === "number") game.gems = data.gems;
-        if (typeof data.mode === "string") game.mode = data.mode;
-        if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
-        if (data.stats) game.stats = { ...game.stats, ...data.stats };
-        if (data.gear) game.gear = { ...game.gear, ...data.gear };
-        if (Array.isArray(data.skills)) {
-          data.skills.forEach((savedSk) => {
-            const match = game.skills.find((s) => s.id === savedSk.id);
-            if (match) Object.assign(match, savedSk);
-          });
-        }
-        if (Array.isArray(data.inventory)) game.inventory = data.inventory;
-        if (Array.isArray(data.bank)) game.bank = data.bank;
-        if (Array.isArray(data.hotbar)) game.hotbar = data.hotbar;
-        if (data.player && typeof data.player.x === "number" && typeof data.player.y === "number") {
-          game.player.x = data.player.x;
-          game.player.y = data.player.y;
-          clampPlayerToWorld();
-          game.camera.x = game.player.x;
-          game.camera.y = game.player.y;
-          game.pet.x = game.player.x - 36;
-          game.pet.y = game.player.y + 14;
-        }
-        if (game.hp <= 0) game.hp = data.maxHp || game.baseMaxHp;
+        applySaveData(JSON.parse(raw));
       } catch (_) {}
     }
 
@@ -1513,6 +1653,11 @@
     function grantCombatXp(amount) {
       if (game.level >= MAX_COMBAT_LEVEL) return;
       game.xp += amount;
+      if (game.combatFocus === "strength") game.stats.strength += 0.05;
+      else if (game.combatFocus === "defence") game.stats.defence += 0.05;
+      else if (game.combatFocus === "magic") game.stats.spellpower += 0.08;
+      else if (game.combatFocus === "ranged") game.stats.aim += 0.08;
+
       const petXpGain = Math.max(1, Math.floor(amount / 5));
       game.pet.pct = (game.pet.pct + Math.min(25, Math.max(2, Math.round(petXpGain / 50)))) % 100;
       while (game.xp >= game.nextXp && game.level < MAX_COMBAT_LEVEL) {
@@ -1696,9 +1841,17 @@
         ctx.fillStyle = "#fff3d1";
         ctx.fillText(tw.label, tw.x, tw.y - 100);
       }
+
+      for (const pt of PORTALS) {
+        drawPixelRect(pt.x - 20, pt.y - 20, 40, 40, "#4e3480", "#b892ff", 3);
+        ctx.font = "bold 11px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = "#e0c8ff";
+        ctx.fillText(pt.label, pt.x, pt.y - 28);
+      }
     }
 
-    function drawTree(x, y, kind, depleted) {
+    function drawTree(x, y, kind, tier, depleted) {
       px(x - 16, y - 3, 32, 7, "rgba(0,0,0,0.28)");
       drawPixelRect(x - 6, y - 20, 12, 20, "#6e421d", "#241307", 2);
       px(x - 4, y - 18, 3, 16, "#8c572b");
@@ -1736,14 +1889,21 @@
         drawPixelRect(x - 16, y - 56, 32, 26, isAutumn ? "#d97828" : "#4ca34c", "#162e18", 2);
         px(x - 12, y - 52, 14, 8, isAutumn ? "#f2a638" : "#72cc66");
       }
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#e8ffe9";
+      ctx.fillText(tier || "", x, y - 86);
     }
 
-    function drawNode(x, y, kind, depleted) {
+    function drawNode(x, y, kind, tier, depleted) {
       if (kind === "fish_spot") {
         drawPixelRect(x - 20, y - 10, 40, 20, "#2499c7", "#144b63", 2);
         ctx.font = "16px sans-serif";
         ctx.textAlign = "center";
         ctx.fillText("🐟", x, y + 5);
+        ctx.font = "bold 10px monospace";
+        ctx.fillStyle = "#b8f3ff";
+        ctx.fillText(tier || "", x, y - 15);
         return;
       }
       px(x - 18, y - 3, 36, 7, "rgba(0,0,0,0.28)");
@@ -1765,6 +1925,10 @@
         px(x - 10, y - 13, 5, 4, "#7ce8ff");
         px(x + 3, y - 18, 6, 4, "#7ce8ff");
       }
+      ctx.font = "bold 10px monospace";
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#d9c2ff";
+      ctx.fillText(tier || "", x, y - 26);
     }
 
     function drawGroundDrops(now) {
@@ -1841,7 +2005,7 @@
       ctx.font = "bold 12px monospace";
       ctx.textAlign = "center";
       ctx.fillStyle = m.isBoss ? "#ff8585" : (m.kind === "chicken" ? "#ffe680" : "#9be564");
-      ctx.fillText(`${m.name} ${m.lv}`, m.x, labelY);
+      ctx.fillText(`[${m.tier}] ${m.name} ${m.lv}`, m.x, labelY);
       const barW = m.kind === "chicken" ? 34 : (m.isBoss ? 48 : 40);
       px(m.x - barW / 2, labelY + 4, barW, 5, "#2b1210");
       px(m.x - barW / 2, labelY + 4, barW * Math.max(0, m.hp / m.maxHp), 5, m.isBoss ? "#ff9e2c" : "#e63946");
@@ -1911,7 +2075,7 @@
             const isTree = pr.kind === "pine" || pr.kind === "oak" || pr.kind === "autumn" || pr.kind === "snow_pine";
             return {
               y: pr.y,
-              draw: () => (isTree ? drawTree(pr.x, pr.y, pr.kind, dep) : drawNode(pr.x, pr.y, pr.kind, dep))
+              draw: () => (isTree ? drawTree(pr.x, pr.y, pr.kind, pr.tier, dep) : drawNode(pr.x, pr.y, pr.kind, pr.tier, dep))
             };
           }),
         ...game.mobs
@@ -1951,7 +2115,7 @@
 
     function getNearbyDrop() {
       let best = null;
-      let bestD = 100;
+      let bestD = 110;
       for (const d of game.groundDrops) {
         const dist = Math.hypot(d.x - game.player.x, d.y - game.player.y);
         if (dist < bestD) { bestD = dist; best = d; }
@@ -1959,9 +2123,23 @@
       return best;
     }
 
+    function collectNearbyDrop(drop) {
+      if (!drop) return;
+      addInventoryItem(drop.icon, 1);
+      spawnFloat(drop.x, drop.y - 28, `+1 ${drop.icon}`, "#7ef06b", 13);
+      pushLog("sys", `Picked up ${drop.icon}`);
+      game.groundDrops = game.groundDrops.filter((item) => item.id !== drop.id);
+      syncPickupButton();
+      saveGame(false);
+    }
+
     function syncPickupButton() {
       const btn = document.getElementById("pickup-btn");
       const near = getNearbyDrop();
+      if (near && game.autoLootUnlocked) {
+        collectNearbyDrop(near);
+        return;
+      }
       if (near) {
         btn.textContent = near.icon;
         btn.classList.add("visible");
@@ -1973,21 +2151,22 @@
     document.getElementById("pickup-btn").onclick = () => {
       cancelBindMode(true);
       const near = getNearbyDrop();
-      if (!near) return;
-      addInventoryItem(near.icon, 1);
-      spawnFloat(near.x, near.y - 28, `+1 ${near.icon}`, "#7ef06b", 13);
-      pushLog("sys", `Picked up ${near.icon}`);
-      game.groundDrops = game.groundDrops.filter((item) => item.id !== near.id);
-      syncPickupButton();
-      saveGame(false);
+      if (near) collectNearbyDrop(near);
     };
 
     function runActionTick(now) {
       const p = game.player;
       const eff = getEffectiveStats();
 
+      for (const pt of PORTALS) {
+        if (Math.hypot(pt.x - p.x, pt.y - p.y) < 55) {
+          teleportTo(pt.toX, pt.toY, pt.label);
+          return;
+        }
+      }
+
       if (CRAFT_RECIPES[game.mode]) {
-        runCraftRecipe(game.mode);
+        runCraftRecipe(game.mode, 1);
         return;
       }
 
@@ -2061,6 +2240,7 @@
         game.gold += target.gold;
         grantCombatXp(target.xp);
         unlockDexIcon(target.dropIcon);
+        advanceSlayerProgress(target.name);
         if (target.isBoss) {
           game.gems += 2;
           spawnFloat(target.x, target.y - 90, `BOSS DROP ${target.dropIcon} +2💎`, "#7be0ff", 14);
@@ -2159,6 +2339,9 @@
       document.getElementById("lv-pill").textContent = `Lv ${game.level}`;
       document.getElementById("gold-readout").textContent = `🪙 ${game.gold.toLocaleString()}`;
       document.getElementById("gem-readout").textContent = `💎 ${game.gems}`;
+      if (game.slayerTask) {
+        document.getElementById("slayer-badge-txt").textContent = `${game.slayerTask.progress}/${game.slayerTask.needed}`;
+      }
       updateZoneBanner();
       syncBindBanner();
 
@@ -2282,7 +2465,7 @@
       const item = game.inventory[idx];
       const spec = GEAR_CATALOG[item.icon];
       const det = ITEM_DETAILS[item.icon];
-      const title = spec ? spec.name : (det ? det.name : "Item");
+      const title = spec ? `[${spec.tier}] ${spec.name}` : (det ? det.name : "Item");
       const sub = spec
         ? `Lv. ${spec.reqLv} • ${spec.slot.toUpperCase()} • ${item.count}x`
         : `${item.count}x in bag`;
@@ -2389,15 +2572,36 @@
 
       const craftBar = document.createElement("div");
       craftBar.style.display = "flex";
-      craftBar.style.flexWrap = "wrap";
-      craftBar.style.gap = "6px";
+      craftBar.style.flexDirection = "column";
+      craftBar.style.gap = "5px";
       craftBar.style.marginBottom = "8px";
       Object.entries(CRAFT_RECIPES).forEach(([key, rec]) => {
-        const b = document.createElement("button");
-        b.className = "shop-action";
-        b.textContent = `${rec.label} (${rec.inQty}${rec.inIcon}→${rec.outQty}${rec.outIcon})`;
-        b.onclick = () => runCraftRecipe(key);
-        craftBar.appendChild(b);
+        const row = document.createElement("div");
+        row.style.display = "flex";
+        row.style.alignItems = "center";
+        row.style.justifyContent = "space-between";
+        row.style.gap = "6px";
+        row.style.background = "#c59152";
+        row.style.border = "2px solid #5e3917";
+        row.style.borderRadius = "6px";
+        row.style.padding = "5px 7px";
+        const lbl = document.createElement("span");
+        lbl.style.fontSize = "11px";
+        lbl.style.fontWeight = "900";
+        lbl.textContent = `${rec.label} (${rec.inQty}${rec.inIcon}→${rec.outQty}${rec.outIcon})`;
+        const btnWrap = document.createElement("div");
+        btnWrap.style.display = "flex";
+        btnWrap.style.gap = "4px";
+        [[1, "x1"], [5, "x5"], [-1, "Max"]].forEach(([qty, txt]) => {
+          const b = document.createElement("button");
+          b.className = "shop-action";
+          b.style.padding = "4px 7px";
+          b.textContent = txt;
+          b.onclick = () => runCraftRecipe(key, qty);
+          btnWrap.appendChild(b);
+        });
+        row.append(lbl, btnWrap);
+        craftBar.appendChild(row);
       });
 
       skillsListEl = document.createElement("div");
@@ -2444,7 +2648,7 @@
           }
           if (CRAFT_RECIPES[s.id]) {
             setGameMode(s.id, s.icon);
-            runCraftRecipe(s.id);
+            runCraftRecipe(s.id, 1);
           } else if (["woodcutting", "mining", "fishing"].includes(s.id)) {
             setGameMode(s.id, s.icon);
           }
@@ -2538,17 +2742,17 @@
 
       mCtx.font = "bold 10px monospace";
       mCtx.fillStyle = "#fff8d6";
-      mCtx.fillText("Nature Woods", 55, 42);
+      mCtx.fillText("Nature Woods (T3-T4)", 55, 42);
       mCtx.fillStyle = "#162636";
-      mCtx.fillText("Frozen Tunnels", 390, 42);
+      mCtx.fillText("Frozen Tunnels (T6-T7)", 385, 42);
       mCtx.fillStyle = "#ffffff";
-      mCtx.fillText("Verdant Frontier", 55, 128);
+      mCtx.fillText("Verdant Frontier (T1-T2)", 55, 128);
       mCtx.fillStyle = "#3b280b";
-      mCtx.fillText("Mummy Crypts", 315, 128);
+      mCtx.fillText("Mummy Crypts (T5-T6)", 315, 128);
       mCtx.fillStyle = "#ffd1d1";
-      mCtx.fillText("Nydarax Lair", 495, 128);
+      mCtx.fillText("Nydarax Lair (T7-T8)", 495, 128);
       mCtx.fillStyle = "#2b210e";
-      mCtx.fillText("Aros Coast & Docks", 250, 198);
+      mCtx.fillText("Aros Coast & Docks (T1-T8)", 245, 198);
 
       if (game.showMapMarkers) {
         mCtx.font = "13px sans-serif";
@@ -2583,7 +2787,7 @@
     function renderModal() {
       const prevScroll = modalBody.scrollTop;
       if (game.activeModal === "skills") {
-        modalTitle.textContent = `Skills & Crafting (Max Lv ${MAX_SKILL_LEVEL})`;
+        modalTitle.textContent = `Skills & Batch Crafting (Max Lv ${MAX_SKILL_LEVEL})`;
         mountSkillsGrid();
         modalBody.scrollTop = prevScroll;
         return;
@@ -2591,7 +2795,58 @@
 
       skillsListEl = null;
       skillDetailEl = null;
-      if (game.activeModal === "bank") {
+      if (game.activeModal === "slayer") {
+        modalTitle.textContent = "Slayer Bounties";
+        const t = game.slayerTask;
+        modalBody.innerHTML = `
+          <div class="stat-card">
+            <strong>Active Slayer Assignment</strong>
+            <div style="margin:8px 0; font-size:13px; font-weight:900;">
+              Defeat ${t.targetName}: ${t.progress} / ${t.needed}
+            </div>
+            <div class="shop-sub">Reward: 🪙 ${t.rewardGold.toLocaleString()} • 💎 ${t.rewardGems} • ⭐ ${t.rewardXp.toLocaleString()} XP</div>
+            <div class="action-row">
+              <button class="btn-reset" id="reroll-slayer-btn">Reroll Task (1,000g)</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("reroll-slayer-btn").onclick = () => {
+          if (game.gold < 1000) {
+            pushLog("sys", "Need 1,000g to reroll Slayer task.");
+            return;
+          }
+          game.gold -= 1000;
+          rollNewSlayerTask();
+          renderModal();
+        };
+      } else if (game.activeModal === "backup") {
+        modalTitle.textContent = "Save Export / Import";
+        const jsonStr = JSON.stringify(buildSavePayload());
+        modalBody.innerHTML = `
+          <div class="stat-card">
+            <strong>Backup Save JSON (v21)</strong>
+            <p class="shop-sub">Copy this string to back up your progress or paste a save below to restore.</p>
+            <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
+            <div class="action-row">
+              <button class="btn-apply" id="import-save-btn">Restore Save</button>
+              <button class="btn-reset" id="force-save-btn">Save Now</button>
+            </div>
+          </div>
+        `;
+        document.getElementById("force-save-btn").onclick = () => saveGame(true);
+        document.getElementById("import-save-btn").onclick = () => {
+          try {
+            const parsed = JSON.parse(document.getElementById("save-json-box").value.trim());
+            applySaveData(parsed);
+            syncMaxHp();
+            saveGame(true);
+            updateHud();
+            renderModal();
+          } catch (_) {
+            pushLog("sys", "Invalid save JSON.");
+          }
+        };
+      } else if (game.activeModal === "bank") {
         modalTitle.textContent = "Aros Bank Vault";
         const bagList = game.inventory.length
           ? game.inventory.map((it, i) => `<button class="shop-action" data-deposit="${i}">${it.icon} x${it.count} → Bank</button>`).join("")
@@ -2620,7 +2875,8 @@
         modalBody.innerHTML = `
           <div class="shop-grid">
             ${SHOP_ITEMS.map((item) => {
-              const costLabel = item.costGems > 0 ? `💎 ${item.costGems}` : `🪙 ${item.costGold.toLocaleString()}`;
+              const ownedMagnet = item.id === "magnet_upgrade" && game.autoLootUnlocked;
+              const costLabel = ownedMagnet ? "OWNED" : (item.costGems > 0 ? `💎 ${item.costGems}` : `🪙 ${item.costGold.toLocaleString()}`);
               return `
                 <div class="shop-card">
                   <div>
@@ -2637,6 +2893,7 @@
           btn.onclick = () => {
             const shopItem = SHOP_ITEMS.find((s) => s.id === btn.dataset.shopId);
             if (!shopItem) return;
+            if (shopItem.id === "magnet_upgrade" && game.autoLootUnlocked) return;
             if (shopItem.costGems > 0) {
               if (game.gems < shopItem.costGems) {
                 pushLog("sys", "Not enough gems.");
@@ -2650,10 +2907,17 @@
               }
               game.gold -= shopItem.costGold;
             }
-            addInventoryItem(shopItem.icon, shopItem.qty);
+            if (shopItem.id === "magnet_upgrade") {
+              game.autoLootUnlocked = true;
+              syncPickupButton();
+              pushLog("sys", "Unlocked Auto-Loot Magnet!");
+            } else {
+              addInventoryItem(shopItem.icon, shopItem.qty);
+              pushLog("sys", `Bought ${shopItem.name} (x${shopItem.qty})`);
+            }
             saveGame(false);
             updateHud();
-            pushLog("sys", `Bought ${shopItem.name} (x${shopItem.qty})`);
+            renderModal();
           };
         });
       } else if (game.activeModal === "inventory") {
@@ -2688,13 +2952,13 @@
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
-              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Gold = Gear)</div>
+              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Gold = T1–T8 Gear)</div>
               <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
                 <div>HP Bonus: +${eff.hpBonus}</div>
-                <div>Strength: +${eff.strength}</div>
-                <div>Accuracy: +${eff.accuracy}</div>
-                <div>Defence: +${eff.defence}</div>
+                <div>Strength: +${Math.round(eff.strength)}</div>
+                <div>Accuracy: +${Math.round(eff.accuracy)}</div>
+                <div>Defence: +${Math.round(eff.defence)}</div>
               </div>
             </div>
           </div>
@@ -2741,7 +3005,7 @@
           if (game.gear[slotKey] && slotKey !== "pet") el.onclick = () => unequipSlot(slotKey);
         });
       } else if (game.activeModal === "stats") {
-        modalTitle.textContent = `Stats (Max Lv ${MAX_COMBAT_LEVEL})`;
+        modalTitle.textContent = `Stats & Focus (Max Lv ${MAX_COMBAT_LEVEL})`;
         const isFort = game.statTab === "fortification";
         const eff = getEffectiveStats();
         modalBody.innerHTML = `
@@ -2752,22 +3016,32 @@
               <div class="stat-tab ${game.statTab === "ranged" ? "active" : ""}" data-st="ranged">🏹<br/>Range</div>
             </div>
             <div class="stat-card">
+              <div style="display:flex; flex-wrap:wrap; gap:4px; margin-bottom:8px;">
+                ${["balanced", "strength", "defence", "magic", "ranged"].map((f) => `<button class="mini-btn" style="width:auto; padding:0 7px; background:${game.combatFocus === f ? "#6ee787" : "#e6b46a"};" data-focus="${f}">${f.toUpperCase()}</button>`).join("")}
+              </div>
               ${isFort ? `
-                <strong>Fortification Stats (Total w/ Gear: ${eff.strength} STR / ${eff.accuracy} ACC / ${eff.defence} DEF)</strong>
+                <strong>Fortification Stats (${Math.round(eff.strength)} STR / ${Math.round(eff.accuracy)} ACC / ${Math.round(eff.defence)} DEF)</strong>
                 <p style="font-size:11.5px; margin:6px 0;">Stat points available: ${game.pendingFortPoints}</p>
-                <div class="alloc-row"><span>Base HP Bonus: ${game.stats.hpBonus}</span><div><button class="mini-btn" id="hp-minus">-</button><button class="mini-btn" id="hp-plus">+</button></div></div>
-                <div class="alloc-row"><span>Base Strength: ${game.stats.strength}</span><div><button class="mini-btn" id="str-minus">-</button><button class="mini-btn" id="str-plus">+</button></div></div>
-                <div class="alloc-row"><span>Base Accuracy: ${game.stats.accuracy}</span><div><button class="mini-btn" id="acc-minus">-</button><button class="mini-btn" id="acc-plus">+</button></div></div>
-                <div class="alloc-row"><span>Base Defence: ${game.stats.defence}</span><div><button class="mini-btn" id="def-minus">-</button><button class="mini-btn" id="def-plus">+</button></div></div>
+                <div class="alloc-row"><span>Base HP Bonus: ${Math.round(game.stats.hpBonus)}</span><div><button class="mini-btn" id="hp-minus">-</button><button class="mini-btn" id="hp-plus">+</button></div></div>
+                <div class="alloc-row"><span>Base Strength: ${Math.round(game.stats.strength)}</span><div><button class="mini-btn" id="str-minus">-</button><button class="mini-btn" id="str-plus">+</button></div></div>
+                <div class="alloc-row"><span>Base Accuracy: ${Math.round(game.stats.accuracy)}</span><div><button class="mini-btn" id="acc-minus">-</button><button class="mini-btn" id="acc-plus">+</button></div></div>
+                <div class="alloc-row"><span>Base Defence: ${Math.round(game.stats.defence)}</span><div><button class="mini-btn" id="def-minus">-</button><button class="mini-btn" id="def-plus">+</button></div></div>
                 <div class="action-row"><button class="btn-reset" id="stat-reset">Reset</button><button class="btn-apply" id="stat-apply">Apply</button></div>
               ` : game.statTab === "magic" ? `
-                <strong>Magic Stats</strong><p style="font-size:12px;">Control: ${game.stats.control} • Spellpower: ${game.stats.spellpower}</p>
+                <strong>Magic Stats</strong><p style="font-size:12px;">Control: ${Math.round(game.stats.control)} • Spellpower: ${Math.round(game.stats.spellpower)}</p>
               ` : `
-                <strong>Ranged Stats</strong><p style="font-size:12px;">Aim: ${game.stats.aim} • Drawback: ${game.stats.drawback}</p>
+                <strong>Ranged Stats</strong><p style="font-size:12px;">Aim: ${Math.round(game.stats.aim)} • Drawback: ${Math.round(game.stats.drawback)}</p>
               `}
             </div>
           </div>
         `;
+        modalBody.querySelectorAll("[data-focus]").forEach((btn) => {
+          btn.onclick = () => {
+            game.combatFocus = btn.dataset.focus;
+            saveGame(false);
+            renderModal();
+          };
+        });
         modalBody.querySelectorAll("[data-st]").forEach((el) => { el.onclick = () => { game.statTab = el.dataset.st; renderModal(); }; });
         const hpPlus = document.getElementById("hp-plus");
         if (hpPlus) {
@@ -2787,7 +3061,7 @@
         modalTitle.textContent = `Arosdex (${unlocked}/${game.dexEntries.length})`;
         modalBody.innerHTML = `<div class="dex-grid">${game.dexEntries.map((d) => `<div class="dex-cell ${d.unlocked ? "" : "locked"}">${d.icon}</div>`).join("")}</div>`;
       } else if (game.activeModal === "map") {
-        modalTitle.textContent = "World Map";
+        modalTitle.textContent = "World Map (Tiers 1–8)";
         modalBody.innerHTML = `
           <div class="map-stage" id="map-stage">
             <button class="markers-toggle" id="toggle-markers">${game.showMapMarkers ? "Hide markers" : "Show markers"}</button>
@@ -2835,13 +3109,16 @@
     }
 
     document.getElementById("event-badge").onclick = () => { cancelBindMode(true); openModal("bank"); };
+    document.getElementById("slayer-badge").onclick = () => { cancelBindMode(true); openModal("slayer"); };
     document.getElementById("open-inv").onclick = () => openModal("inventory");
     document.getElementById("open-map").onclick = () => openModal("map");
     document.getElementById("open-stats").onclick = () => openModal("stats");
     document.getElementById("switch-stats").onclick = () => openModal("stats");
     document.getElementById("switch-skills").onclick = () => openModal("skills");
+    document.getElementById("switch-slayer").onclick = () => openModal("slayer");
     document.getElementById("switch-bank").onclick = () => openModal("bank");
     document.getElementById("switch-dex").onclick = () => openModal("dex");
+    document.getElementById("switch-backup").onclick = () => openModal("backup");
     document.getElementById("buy-btn").onclick = () => openModal("shop");
     document.getElementById("close-modal").onclick = () => closeModal(false);
     backdrop.addEventListener("click", (e) => { if (e.target === backdrop) closeModal(false); });
@@ -2854,9 +3131,7 @@
 
       let moving = false;
       if (game.joy.dx || game.joy.dy) {
-        game.player.x += game.joy.dx * game.player.speed * dt;
-        game.player.y += game.joy.dy * game.player.speed * dt;
-        clampPlayerToWorld();
+        movePlayerWithCollision(game.joy.dx * game.player.speed * dt, game.joy.dy * game.player.speed * dt);
         game.player.walkPhase += dt * 11;
         moving = true;
       }
@@ -2896,11 +3171,12 @@
             nearAliveMob = true;
             const evadeChance = Math.min(0.75, eff.defence * 0.004);
             if (Math.random() > evadeChance) {
-              const rawAtk = m.isBoss && Math.random() < 0.25 ? Math.round(m.atk * 1.4) : m.atk;
+              const special = m.isBoss && Math.random() < 0.28;
+              const rawAtk = special ? Math.round(m.atk * 1.45) : m.atk;
               const taken = Math.max(1, rawAtk - Math.floor(eff.defence * 0.15));
               game.hp = Math.max(0, game.hp - taken);
               game.player.flashUntil = now + 110;
-              spawnFloat(game.player.x + 28, game.player.y - 40, `-${taken}`, "#ff9e64", 13);
+              spawnFloat(game.player.x + 28, game.player.y - 40, special ? `${m.mechanic} -${taken}!` : `-${taken}`, special ? "#ff5e5e" : "#ff9e64", 13);
               updateHud();
               if (game.hp <= 0) {
                 respawnPlayerAtSpawn("Knocked out — auto-respawned at Verdant Camp");
