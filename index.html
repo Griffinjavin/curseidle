@@ -1110,7 +1110,7 @@
       { id: "bow_t5", name: "Elder Longbow", icon: "🏹", qty: 1, costGold: 85000, costGems: 0, reqText: "Lv. 55", statsText: "+38 STR • +34 ACC", desc: "Carved from ancient grove timber with keen range." },
       { id: "blade_t6", name: "Glacial Blade", icon: "🧊", qty: 1, costGold: 0, costGems: 20, reqText: "Lv. 65", statsText: "+46 STR • +30 ACC", desc: "Tempered in the Frozen Tunnels with heavy bite." },
       { id: "fang_t7", name: "Umbra Fang", icon: "🗡️", qty: 1, costGold: 145000, costGems: 0, reqText: "Lv. 75", statsText: "+56 STR • +36 ACC • +75 HP", desc: "Jagged draconic fang forged from Umbra's lair." },
-      { id: "crown_t8", name: "Nydarax Crown", icon: "👑", qty: 1, costGold: 0, costGems: 35, reqText: "Lv. 180", statsText: "+68 STR • +45 DEF • +220 HP", desc: "Apex T8 crown infused with Nydarax's essence." },
+      { id: "crown_t8", name: "Nydarax Crown", icon: "👑", qty: 1, costGold: 0, costGems: 35, reqText: "Lv. 180", statsText: "+68 STR • +45 DEF • +220 HP", desc: "Apex T8 crown infused with Nydarax's shadow essence." },
       { id: "essence_pack", name: "Rune Essence", icon: "🔮", qty: 1, costGold: 2500, costGems: 0, reqText: "Mining Lv. 1", statsText: "Crafting Material", desc: "Arcane mineral shard mined from essence nodes." },
       { id: "magnet_upgrade", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, reqText: "Utility", statsText: "Auto-Loot", desc: "Automatically collects nearby ground drops." }
     ];
@@ -2150,22 +2150,145 @@
     function drawMerchantStall() {
       const { x, y, label } = MERCHANT_STALL;
       px(x - 36, y + 18, 72, 10, "rgba(0,0,0,0.28)");
-      // Merchant NPC standing behind/at the stall
       drawPixelRect(x - 8, y - 28, 16, 14, "#4b5d78", "#18120c", 2);
       drawPixelRect(x - 7, y - 40, 14, 12, "#f0c290", "#18120c", 2);
       px(x - 8, y - 43, 16, 5, "#5c3818");
-      // Wooden stall counter & blue awning
       drawPixelRect(x - 32, y - 6, 64, 24, "#8c5426", "#2b1607", 2);
       px(x - 28, y - 2, 56, 4, "#a86934");
       drawPixelRect(x - 35, y - 20, 70, 15, "#2f6fa3", "#182b3d", 2);
-      // Scale emblem on stall
       ctx.font = "14px sans-serif";
       ctx.textAlign = "center";
       ctx.fillText("⚖️", x, y - 8);
-      // Label above merchant
       ctx.font = "bold 11px monospace";
       ctx.fillStyle = "#ffe07d";
       ctx.fillText(label, x, y - 48);
+    }
+
+    const AROS_MAP_BASE_PATH = "./Aros_World_12000-export";
+    const arosMapExport = {
+      loaded: false,
+      loading: false,
+      name: "Aros World 12000",
+      tileSize: 16,
+      width: 750,
+      height: 750,
+      worldWidth: 12000,
+      worldHeight: 12000,
+      terrains: new Map(),
+      terrainImages: new Map(),
+      tilesets: [],
+      annotations: []
+    };
+
+    function loadAssetImage(src) {
+      return new Promise((resolve) => {
+        const img = new Image();
+        img.onload = () => resolve(img);
+        img.onerror = () => resolve(null);
+        img.src = src;
+      });
+    }
+
+    function extractAnnotationPoints(raw) {
+      if (!raw) return [];
+      const list = Array.isArray(raw)
+        ? raw
+        : Array.isArray(raw.annotations)
+          ? raw.annotations
+          : Array.isArray(raw.markers)
+            ? raw.markers
+            : Array.isArray(raw.points)
+              ? raw.points
+              : [];
+      const tilePx = arosMapExport.tileSize || 16;
+      return list
+        .map((item, idx) => {
+          if (!item || typeof item !== "object") return null;
+          let x = typeof item.x === "number" ? item.x : (typeof item.worldX === "number" ? item.worldX : null);
+          let y = typeof item.y === "number" ? item.y : (typeof item.worldY === "number" ? item.worldY : null);
+          if ((x === null || y === null) && typeof item.tileX === "number" && typeof item.tileY === "number") {
+            x = item.tileX * tilePx + tilePx / 2;
+            y = item.tileY * tilePx + tilePx / 2;
+          }
+          if (typeof x !== "number" || typeof y !== "number" || Number.isNaN(x) || Number.isNaN(y)) return null;
+          return {
+            id: item.id || `ann_${idx}`,
+            label: item.label || item.name || item.type || item.kind || "Marker",
+            x,
+            y,
+            color: item.color || "#7be0ff"
+          };
+        })
+        .filter(Boolean);
+    }
+
+    async function initArosWorldExport() {
+      if (arosMapExport.loading || arosMapExport.loaded) return;
+      arosMapExport.loading = true;
+      try {
+        const mapRes = await fetch(`${AROS_MAP_BASE_PATH}/map.json`);
+        if (!mapRes.ok) throw new Error(`HTTP ${mapRes.status}`);
+        const mapJson = await mapRes.json();
+
+        arosMapExport.name = mapJson.name || arosMapExport.name;
+        arosMapExport.tileSize = mapJson.mapConfig?.tileSize || 16;
+        arosMapExport.width = mapJson.mapConfig?.dimensions?.width || 750;
+        arosMapExport.height = mapJson.mapConfig?.dimensions?.height || 750;
+        arosMapExport.worldWidth = mapJson.mapConfig?.dimensions?.pixelWidth || (arosMapExport.width * arosMapExport.tileSize);
+        arosMapExport.worldHeight = mapJson.mapConfig?.dimensions?.pixelHeight || (arosMapExport.height * arosMapExport.tileSize);
+
+        for (const t of (mapJson.terrains || [])) {
+          arosMapExport.terrains.set(t.id, t);
+          if (t.baseTileId) {
+            const img = await loadAssetImage(`${AROS_MAP_BASE_PATH}/terrain-tiles/${t.baseTileId}.png`);
+            if (img) arosMapExport.terrainImages.set(t.id, img);
+          }
+        }
+
+        arosMapExport.tilesets = [];
+        for (const ts of (mapJson.tilesets || [])) {
+          if (!ts.filename) continue;
+          const img = await loadAssetImage(`${AROS_MAP_BASE_PATH}/tilesets/${encodeURIComponent(ts.filename)}`);
+          arosMapExport.tilesets.push({ ...ts, img });
+        }
+
+        const annFile = mapJson.gameplayAnnotations?.file || "annotations.json";
+        try {
+          const annRes = await fetch(`${AROS_MAP_BASE_PATH}/${annFile}`);
+          if (annRes.ok) {
+            const annJson = await annRes.json();
+            arosMapExport.annotations = extractAnnotationPoints(annJson);
+          }
+        } catch (_) {
+          arosMapExport.annotations = [];
+        }
+
+        arosMapExport.loaded = true;
+        pushLog("sys", `Loaded ${arosMapExport.name} (${arosMapExport.width}x${arosMapExport.height}, ${arosMapExport.annotations.length} markers)`);
+      } catch (_) {
+      } finally {
+        arosMapExport.loading = false;
+      }
+    }
+
+    function drawExportedAnnotations() {
+      if (!arosMapExport.loaded || !arosMapExport.annotations.length) return;
+      for (const pt of arosMapExport.annotations) {
+        if (Math.abs(pt.x - game.camera.x) > 1000 || Math.abs(pt.y - game.camera.y) > 1000) continue;
+        ctx.save();
+        ctx.strokeStyle = pt.color;
+        ctx.fillStyle = "rgba(20, 25, 31, 0.78)";
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+        ctx.font = "bold 10px monospace";
+        ctx.textAlign = "center";
+        ctx.fillStyle = pt.color;
+        ctx.fillText(pt.label, pt.x, pt.y - 11);
+        ctx.restore();
+      }
     }
 
     function drawTerrainAndRoads(now) {
@@ -2241,6 +2364,8 @@
         ctx.fillStyle = ch.opened ? "#b5a694" : "#ffe07d";
         ctx.fillText(ch.opened ? "Opened" : "🎁 Chest", ch.x, ch.y - 16);
       }
+
+      drawExportedAnnotations();
 
       for (const tg of game.telegraphs) {
         const pct = 1 - Math.max(0, (tg.until - now) / tg.dur);
@@ -2681,7 +2806,7 @@
           y: target.y + 4
         });
         spawnFloat(target.x + dropOffset, target.y - 72, `+${goldGain}`, "#ffd966", 14);
-        spawnFloat(target.player.x - 32, target.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
+        spawnFloat(target.x - 32, target.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
         pushLog("combat", `Defeated ${target.name} ${target.lv} (+${goldGain}g, streak x${game.killStreak})`);
         syncPickupButton();
         updateHud();
@@ -4047,6 +4172,7 @@
       requestAnimationFrame(tick);
     }
 
+    initArosWorldExport();
     setGameMode(game.mode);
     syncPickupButton();
     updateHud();
