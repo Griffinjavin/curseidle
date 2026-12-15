@@ -778,8 +778,8 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v23.2 Camp Chest, Bank & Merchant Fixed!</div>
-      <div class="chat-line combat">WavyJaVy: Tap Chest, Bank or Tool Merchant in camp</div>
+      <div class="chat-line sys">Stovey: v23.3 Skill Tools Equip & Gather Fixed!</div>
+      <div class="chat-line combat">WavyJaVy: Equip Axe, Pickaxe, Rod or Hammer</div>
     </div>
 
     <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
@@ -946,10 +946,10 @@
     };
 
     const TOOL_ITEMS = [
-      { id: "tool_axe", name: "Woodcutting Hatchet", icon: "🪓", qty: 1, costGold: 5000, costGems: 0, desc: "Select Woodcutting in Skills to chop logs" },
-      { id: "tool_pick", name: "Mining Pickaxe", icon: "⛏️", qty: 1, costGold: 5000, costGems: 0, desc: "Select Mining in Skills to mine ore & essence" },
-      { id: "tool_rod", name: "Angler Fishing Rod", icon: "🎣", qty: 1, costGold: 5000, costGems: 0, desc: "Select Fishing in Skills at lakes & docks" },
-      { id: "tool_hammer", name: "Artisan Hammer", icon: "🔨", qty: 1, costGold: 7500, costGems: 0, desc: "Craft & forge gear in the Skills menu" },
+      { id: "tool_axe", name: "Woodcutting Hatchet", icon: "🪓", qty: 1, costGold: 5000, costGems: 0, desc: "Equip to chop timber trees (Woodcutting)" },
+      { id: "tool_pick", name: "Mining Pickaxe", icon: "⛏️", qty: 1, costGold: 5000, costGems: 0, desc: "Equip to mine ore & rune essence (Mining)" },
+      { id: "tool_rod", name: "Angler Fishing Rod", icon: "🎣", qty: 1, costGold: 5000, costGems: 0, desc: "Equip to fish lakes & docks (Fishing)" },
+      { id: "tool_hammer", name: "Artisan Hammer", icon: "🔨", qty: 1, costGold: 7500, costGems: 0, desc: "Equip to craft & forge gear (Crafting)" },
       { id: "tool_elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
       { id: "tool_magnet", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Auto-collects nearby ground drops" }
     ];
@@ -965,6 +965,10 @@
     ];
 
     const GEAR_CATALOG = {
+      "🪓": { slot: "tool", skillMode: "woodcutting", tier: "T1", style: "skill", name: "Woodcutting Hatchet", reqLv: 1, str: 2, acc: 8, def: 0, hp: 0, lore: "Balanced hatchet for chopping timber trees across Aros." },
+      "⛏️": { slot: "tool", skillMode: "mining", tier: "T1", style: "skill", name: "Mining Pickaxe", reqLv: 1, str: 4, acc: 8, def: 0, hp: 0, lore: "Hardened pickaxe for breaking rune essence and ore veins." },
+      "🎣": { slot: "tool", skillMode: "fishing", tier: "T1", style: "skill", name: "Angler Fishing Rod", reqLv: 1, str: 0, acc: 8, def: 0, hp: 0, lore: "Flexible rod cast at lakes and coastal docks." },
+      "🔨": { slot: "tool", skillMode: "crafting", tier: "T1", style: "skill", name: "Artisan Hammer", reqLv: 1, str: 6, acc: 6, def: 0, hp: 0, lore: "Precision hammer for crafting and smithing gear." },
       "⚔️": { slot: "weapon", tier: "T1", style: "melee", name: "Aros Blade", reqLv: 1, str: 24, acc: 12, def: 0, hp: 0, lore: "Forged steel from Verdant Frontier." },
       "🥾": { slot: "boots", tier: "T2", style: "ranged", name: "Leather Boots", reqLv: 5, str: 4, acc: 6, def: 8, hp: 30, lore: "Supple boots suited for roads, camps, and docks." },
       "🪖": { slot: "helm", tier: "T2", style: "melee", name: "Steel Helm", reqLv: 10, str: 4, acc: 4, def: 14, hp: 50, lore: "Riveted iron helm protecting against glancing blows." },
@@ -994,10 +998,10 @@
       "✨": { name: "Fishing Fragment (T7–T8)", tier: "T7", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
       "🕸️": { name: "Nydarax Relic (T8)", tier: "T8", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
       "🦇": { name: "Bat Wing (T3–T6)", tier: "T3", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." },
-      "🪓": { name: "Woodcutting Hatchet", tier: "T1", heal: 0, desc: "Skilling tool for chopping timber trees." },
-      "⛏️": { name: "Mining Pickaxe", tier: "T1", heal: 0, desc: "Skilling tool for mining ore and rune essence." },
-      "🎣": { name: "Angler Fishing Rod", tier: "T1", heal: 0, desc: "Skilling tool for fishing spots at lakes and docks." },
-      "🔨": { name: "Artisan Hammer", tier: "T1", heal: 0, desc: "Crafting tool used for smithing and item creation." },
+      "🪓": { name: "Woodcutting Hatchet", tier: "T1", heal: 0, desc: "Equip to chop timber trees (Woodcutting)." },
+      "⛏️": { name: "Mining Pickaxe", tier: "T1", heal: 0, desc: "Equip to mine ore & rune essence (Mining)." },
+      "🎣": { name: "Angler Fishing Rod", tier: "T1", heal: 0, desc: "Equip to fish lakes & docks (Fishing)." },
+      "🔨": { name: "Artisan Hammer", tier: "T1", heal: 0, desc: "Equip to craft & forge gear (Crafting)." },
       "🧲": { name: "Auto-Loot Magnet", tier: "T4", heal: 0, desc: "Automatically collects nearby ground drops." }
     };
 
@@ -1052,8 +1056,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v23.2 Camp Chest, Bank & Merchant Fixed!" },
-        { cls: "combat", text: "WavyJaVy: Tap Chest, Bank or Tool Merchant in camp" }
+        { cls: "sys", text: "Stovey: v23.3 Skill Tools Equip & Gather Fixed!" },
+        { cls: "combat", text: "WavyJaVy: Equip Axe, Pickaxe, Rod or Hammer" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1083,6 +1087,7 @@
         cape: { icon: "🧥", name: "Ranger Cape" },
         amulet: { icon: "📿", name: "Amulet of Focus" },
         weapon: { icon: "⚔️", name: "Aros Blade" },
+        tool: null,
         chest: { icon: "🦺", name: "Mummy Wraps" },
         shield: { icon: "🛡️", name: "Deadrock Shield" },
         ring: { icon: "💍", name: "Swift Ring" },
@@ -1166,6 +1171,25 @@
 
     function distToPlayer(node) {
       return Math.hypot(node.x - game.player.x, node.y - game.player.y);
+    }
+
+    function getEquippedToolSkill() {
+      const t = game.gear && game.gear.tool;
+      if (!t || !t.icon) return null;
+      const spec = GEAR_CATALOG[t.icon];
+      return spec && spec.skillMode ? spec.skillMode : null;
+    }
+
+    function getEffectiveGatherSkill(now = performance.now()) {
+      if (["woodcutting", "mining", "fishing"].includes(game.mode)) {
+        if (getInRadiusNodePool(game.mode, now).length > 0) return game.mode;
+      }
+      const toolSkill = getEquippedToolSkill();
+      if (toolSkill && ["woodcutting", "mining", "fishing"].includes(toolSkill)) {
+        if (getInRadiusNodePool(toolSkill, now).length > 0) return toolSkill;
+      }
+      if (["woodcutting", "mining", "fishing"].includes(game.mode)) return game.mode;
+      return toolSkill;
     }
 
     function getInRadiusNodePool(action, now = performance.now()) {
@@ -1536,8 +1560,14 @@
       }
       game.gear[slotKey] = { icon: item.icon, name: spec.name };
       syncMaxHp();
+      if (spec.skillMode) {
+        setGameMode(spec.skillMode, item.icon);
+        spawnFloat(game.player.x, game.player.y - 72, `Equipped ${spec.name} (${spec.skillMode})`, "#6ee787", 13);
+        pushLog("sys", `Equipped ${spec.name} — switched mode to ${spec.skillMode}`);
+      } else {
+        pushLog("sys", `Equipped ${spec.name} (+${spec.str} STR, +${spec.def} DEF)`);
+      }
       saveGame(false);
-      pushLog("sys", `Equipped ${spec.name} (+${spec.str} STR, +${spec.def} DEF)`);
       updateHud();
       renderModal();
     }
@@ -1575,11 +1605,15 @@
       if (slotKey === "pet") return;
       const equipped = game.gear[slotKey];
       if (!equipped) return;
+      const spec = GEAR_CATALOG[equipped.icon];
       const existingBag = game.inventory.find((b) => b.icon === equipped.icon);
       if (existingBag) existingBag.count += 1;
       else if (game.inventory.length < 24) game.inventory.push({ icon: equipped.icon, count: 1 });
       game.gear[slotKey] = null;
       syncMaxHp();
+      if (slotKey === "tool" && spec && spec.skillMode && game.mode === spec.skillMode) {
+        setGameMode("combat", "⚔️");
+      }
       saveGame(false);
       pushLog("sys", `Unequipped ${equipped.name}`);
       updateHud();
@@ -1669,7 +1703,7 @@
       }
       if (typeof data.pendingFortPoints === "number") game.pendingFortPoints = data.pendingFortPoints;
       if (data.stats) game.stats = { ...game.stats, ...data.stats };
-      if (data.gear) game.gear = { ...game.gear, ...data.gear };
+      if (data.gear) game.gear = { tool: null, ...game.gear, ...data.gear };
       if (data.pet) game.pet = { ...game.pet, ...data.pet };
       if (Array.isArray(data.skills)) {
         data.skills.forEach((savedSk) => {
@@ -1866,9 +1900,22 @@
         return;
       }
       if (slot.kind === "equip") {
+        const spec = GEAR_CATALOG[slot.icon];
+        const alreadyEquipped = spec && game.gear[spec.slot] && game.gear[spec.slot].icon === slot.icon;
+        if (alreadyEquipped && spec.skillMode) {
+          setGameMode(spec.skillMode, slot.icon);
+          spawnFloat(game.player.x, game.player.y - 72, `${spec.skillMode.toUpperCase()} Mode`, "#6ee787", 13);
+          return;
+        }
         const bagIdx = game.inventory.findIndex((it) => it && it.icon === slot.icon && it.count > 0);
-        if (bagIdx >= 0) equipInventoryIndex(bagIdx);
-        else spawnFloat(game.player.x, game.player.y - 72, `No ${slot.icon} in bag`, "#ff9e64", 13);
+        if (bagIdx >= 0) {
+          equipInventoryIndex(bagIdx);
+        } else if (spec && spec.skillMode) {
+          setGameMode(spec.skillMode, slot.icon);
+          spawnFloat(game.player.x, game.player.y - 72, `${spec.skillMode.toUpperCase()} Mode`, "#6ee787", 13);
+        } else {
+          spawnFloat(game.player.x, game.player.y - 72, `No ${slot.icon} in bag`, "#ff9e64", 13);
+        }
         return;
       }
       const det = ITEM_DETAILS[slot.icon];
@@ -2458,7 +2505,7 @@
           y: target.y + 4
         });
         spawnFloat(target.x + dropOffset, target.y - 72, `+${goldGain}`, "#ffd966", 14);
-        spawnFloat(game.player.x - 32, target.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
+        spawnFloat(target.player.x - 32, target.y - 76, `+${xpGain.toLocaleString()} XP`, "#ffe07d", 13);
         pushLog("combat", `Defeated ${target.name} ${target.lv} (+${goldGain}g, streak x${game.killStreak})`);
         syncPickupButton();
         updateHud();
@@ -2479,7 +2526,7 @@
 
       for (const pt of PORTALS) {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) < 55) {
-          teleportTo(pt.toX, pt.y, pt.label);
+          teleportTo(pt.toX, pt.toY, pt.label);
           return;
         }
       }
@@ -2489,15 +2536,16 @@
         return;
       }
 
-      if (["fishing", "woodcutting", "mining"].includes(game.mode)) {
-        const pool = getInRadiusNodePool(game.mode, now);
+      const gatherSkill = getEffectiveGatherSkill(now);
+      if (gatherSkill && ["fishing", "woodcutting", "mining"].includes(gatherSkill)) {
+        const pool = getInRadiusNodePool(gatherSkill, now);
         const targetNode = pool[0] || null;
         game.activeGatherNode = targetNode;
         if (targetNode) {
           addInventoryItem(targetNode.itemIcon, 1);
-          grantSkillXp(game.mode, targetNode.xpGain);
-          playTone(game.mode === "mining" ? 540 : (game.mode === "fishing" ? 420 : 280), 0.05, "square");
-          spawnParticles(targetNode.x, targetNode.y - 16, game.mode === "mining" ? "#a8f0ff" : (game.mode === "fishing" ? "#7be0ff" : "#8c572b"), 5);
+          grantSkillXp(gatherSkill, targetNode.xpGain);
+          playTone(gatherSkill === "mining" ? 540 : (gatherSkill === "fishing" ? 420 : 280), 0.05, "square");
+          spawnParticles(targetNode.x, targetNode.y - 16, gatherSkill === "mining" ? "#a8f0ff" : (gatherSkill === "fishing" ? "#7be0ff" : "#8c572b"), 5);
           spawnFloat(targetNode.x, targetNode.y - 54, `+1 ${targetNode.itemIcon} (+${targetNode.xpGain} XP)`, "#ffd966", 13);
           if (targetNode.skill !== "fishing") {
             targetNode.harvestsLeft = (targetNode.harvestsLeft || 1) - 1;
@@ -2806,7 +2854,7 @@
       const det = ITEM_DETAILS[item.icon];
       const title = spec ? `[${spec.tier}] ${spec.name}` : (det ? det.name : "Item");
       const sub = spec
-        ? `Lv. ${spec.reqLv} • ${spec.slot.toUpperCase()} • ${item.count}x`
+        ? `Lv. ${spec.reqLv} • ${spec.slot.toUpperCase()}${spec.skillMode ? ` (${spec.skillMode})` : ""} • ${item.count}x`
         : `${item.count}x in bag`;
 
       let bodyText = "";
@@ -3192,7 +3240,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v23.2)</strong>
+            <strong>Backup Save JSON (v23.3)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -3402,7 +3450,7 @@
         const slotOrder = [
           ["helm", "Helm"], ["cape", "Cape"], ["amulet", "Neck"],
           ["weapon", "Main"], ["chest", "Body"], ["shield", "Off"],
-          ["ring", "Ring"], ["boots", "Feet"], ["pet", "Pet"]
+          ["ring", "Ring"], ["boots", "Feet"], ["tool", "Tool"], ["pet", "Pet"]
         ];
         const gearCells = slotOrder.map(([key, lbl]) => {
           const item = game.gear[key];
@@ -3422,9 +3470,10 @@
           <div class="inv-layout">
             <div class="inv-grid">${cells}</div>
             <div class="rs-gear-panel">
-              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment (Tier Rarity Borders)</div>
+              <div style="font-weight:900; font-size:11.5px; text-align:center;">Equipment & Skill Tool</div>
               <div class="rs-gear-grid">${gearCells}</div>
               <div class="stats-list">
+                <div>Active Mode: ${game.mode.toUpperCase()}</div>
                 <div>HP Bonus: +${eff.hpBonus}</div>
                 <div>Strength: +${Math.round(eff.strength)}</div>
                 <div>Accuracy: +${Math.round(eff.accuracy)}</div>
@@ -3644,8 +3693,9 @@
       game.camera.x += (game.player.x - game.camera.x) * Math.min(1, dt * 8);
       game.camera.y += (game.player.y - game.camera.y) * Math.min(1, dt * 8);
 
-      if (game.holdingAction && ["woodcutting", "mining", "fishing"].includes(game.mode)) {
-        const pool = getInRadiusNodePool(game.mode, now);
+      const activeGather = getEffectiveGatherSkill(now);
+      if (game.holdingAction && activeGather) {
+        const pool = getInRadiusNodePool(activeGather, now);
         game.activeGatherNode = pool[0] || null;
         if (game.activeGatherNode) {
           game.gatherProgressMs += dt * 1000;
