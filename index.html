@@ -778,8 +778,8 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v23 Node Pools, Profiles & Streaks Live!</div>
-      <div class="chat-line combat">WavyJaVy: 1-8 gather rolls & bank sort active</div>
+      <div class="chat-line sys">Stovey: v23.1 Loop Crash Fixed!</div>
+      <div class="chat-line combat">WavyJaVy: 3rd-hit splice & auto-loot guarded</div>
     </div>
 
     <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
@@ -1008,6 +1008,7 @@
       bankTab: "all",
       characterPreset: { bodyColor: "#355c7d", capeColor: "#8f2424", chosen: false },
       autoLootUnlocked: false,
+      isAutoLooting: false,
       lastSavedAt: Date.now(),
       slayerTask: { targetName: "Forest Fiend", needed: 4, progress: 0, rewardGold: 1600, rewardGems: 1, rewardXp: 2400 },
       dailyContract: { icon: "🪵", needed: 25, rewardGold: 15000, rewardGems: 5, completed: false },
@@ -1031,8 +1032,8 @@
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v23 Node Pools, Profiles & Streaks Live!" },
-        { cls: "combat", text: "WavyJaVy: 1-8 gather rolls & bank sort active" }
+        { cls: "sys", text: "Stovey: v23.1 Loop Crash Fixed!" },
+        { cls: "combat", text: "WavyJaVy: 3rd-hit splice & auto-loot guarded" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -2327,22 +2328,29 @@
 
     function collectNearbyDrop(drop) {
       if (!drop) return;
+      game.groundDrops = game.groundDrops.filter((item) => item.id !== drop.id);
       addInventoryItem(drop.icon, 1);
       playTone(580, 0.05, "sine");
       spawnFloat(drop.x, drop.y - 28, `+1 ${drop.icon}`, "#7ef06b", 13);
       pushLog("sys", `Picked up ${drop.icon}`);
-      game.groundDrops = game.groundDrops.filter((item) => item.id !== drop.id);
       syncPickupButton();
-      saveGame(false);
     }
 
     function syncPickupButton() {
       const btn = document.getElementById("pickup-btn");
-      const near = getNearbyDrop();
-      if (near && game.autoLootUnlocked) {
-        collectNearbyDrop(near);
-        return;
+      if (game.autoLootUnlocked && !game.isAutoLooting) {
+        const nearAuto = getNearbyDrop();
+        if (nearAuto) {
+          game.isAutoLooting = true;
+          try {
+            collectNearbyDrop(nearAuto);
+          } finally {
+            game.isAutoLooting = false;
+          }
+          return;
+        }
       }
+      const near = getNearbyDrop();
       if (near) {
         btn.textContent = near.icon;
         btn.classList.add("visible");
@@ -2354,7 +2362,10 @@
     document.getElementById("pickup-btn").onclick = () => {
       cancelBindMode(true);
       const near = getNearbyDrop();
-      if (near) collectNearbyDrop(near);
+      if (near) {
+        collectNearbyDrop(near);
+        saveGame(false);
+      }
     };
 
     function damageMob(target, dmg, critRoll, now) {
@@ -2395,11 +2406,11 @@
         pushLog("combat", `Defeated ${target.name} ${target.lv} (+${goldGain}g, streak x${game.killStreak})`);
         syncPickupButton();
         updateHud();
-        saveGame(false);
       }
     }
 
     function runActionTick(now) {
+      game.actionCooldown = 0.65;
       const p = game.player;
       const eff = getEffectiveStats();
 
@@ -2496,7 +2507,6 @@
       actionBtn.classList.add("holding");
       if (game.actionCooldown <= 0) {
         runActionTick(performance.now());
-        game.actionCooldown = 0.65;
         game.gatherProgressMs = 0;
       }
     }
@@ -3075,7 +3085,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v23)</strong>
+            <strong>Backup Save JSON (v23.1)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -3501,7 +3511,6 @@
       if (game.actionCooldown > 0) game.actionCooldown = Math.max(0, game.actionCooldown - dt);
       if (game.holdingAction && game.actionCooldown <= 0) {
         runActionTick(now);
-        game.actionCooldown = 0.65;
         game.gatherProgressMs = 0;
       }
 
@@ -3594,7 +3603,7 @@
       for (let i = game.floating.length - 1; i >= 0; i--) {
         game.floating[i].y -= 24 * dt;
         game.floating[i].life -= dt;
-        if (game.floating[i].life <= 0) game.floating[i].splice(i, 1);
+        if (game.floating[i].life <= 0) game.floating.splice(i, 1);
       }
 
       drawWorld(now);
