@@ -778,8 +778,8 @@
     </div>
 
     <div class="chat-feed" id="chat-feed">
-      <div class="chat-line sys">Stovey: v23.1 Loop Crash Fixed!</div>
-      <div class="chat-line combat">WavyJaVy: 3rd-hit splice & auto-loot guarded</div>
+      <div class="chat-line sys">Stovey: v23.2 Camp Chest, Bank & Merchant Fixed!</div>
+      <div class="chat-line combat">WavyJaVy: Tap Chest, Bank or Tool Merchant in camp</div>
     </div>
 
     <div class="minimap-wrap" id="minimap-wrap" title="Tap to open World Map">
@@ -837,6 +837,7 @@
             <button class="nav-tab-btn" id="switch-skills">Skills</button>
             <button class="nav-tab-btn" id="switch-slayer">Quests</button>
             <button class="nav-tab-btn" id="switch-bank">Bank</button>
+            <button class="nav-tab-btn" id="switch-tools">Tools</button>
             <button class="nav-tab-btn" id="switch-dex">Dex</button>
             <button class="nav-tab-btn" id="switch-backup">Settings</button>
             <button class="close-btn" id="close-modal">✕</button>
@@ -884,10 +885,15 @@
     ];
 
     const TOWNS = [
-      { x: 2600, y: 6400, w: 290, h: 240, label: "VERDANT CAMP • BANK • ANVIL • FIRE" },
+      { x: 2600, y: 6400, w: 290, h: 240, label: "VERDANT CAMP • BANK • TOOLS • ANVIL • FIRE" },
       { x: 1850, y: 2150, w: 220, h: 170, label: "NATURE OUTPOST" },
       { x: 8850, y: 2150, w: 230, h: 175, label: "FROST CAMP & ARENA" },
       { x: 5200, y: 10120, w: 250, h: 150, label: "HARBOR DOCKS" }
+    ];
+
+    const CAMP_STATIONS = [
+      { id: "camp_bank", x: 2600, y: 6400, r: 65, icon: "🏦", label: "Bank Booth", action: "bank" },
+      { id: "camp_merchant", x: 2525, y: 6435, r: 65, icon: "🧰", label: "Tool Merchant", action: "tools" }
     ];
 
     const PORTALS = [
@@ -939,6 +945,15 @@
       spellbinding: { skill: "spellbinding", label: "Bind Nydarax Crown (T8)", inIcon: "🕸️", inQty: 2, outIcon: "👑", outQty: 1, xp: 450 }
     };
 
+    const TOOL_ITEMS = [
+      { id: "tool_axe", name: "Woodcutting Hatchet", icon: "🪓", qty: 1, costGold: 5000, costGems: 0, desc: "Select Woodcutting in Skills to chop logs" },
+      { id: "tool_pick", name: "Mining Pickaxe", icon: "⛏️", qty: 1, costGold: 5000, costGems: 0, desc: "Select Mining in Skills to mine ore & essence" },
+      { id: "tool_rod", name: "Angler Fishing Rod", icon: "🎣", qty: 1, costGold: 5000, costGems: 0, desc: "Select Fishing in Skills at lakes & docks" },
+      { id: "tool_hammer", name: "Artisan Hammer", icon: "🔨", qty: 1, costGold: 7500, costGems: 0, desc: "Craft & forge gear in the Skills menu" },
+      { id: "tool_elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
+      { id: "tool_magnet", name: "Auto-Loot Magnet", icon: "🧲", qty: 1, costGold: 250000, costGems: 0, desc: "Auto-collects nearby ground drops" }
+    ];
+
     const SHOP_ITEMS = [
       { id: "elixir", name: "Greater Elixir", icon: "🧪", qty: 5, costGold: 25000, costGems: 0, desc: "Restores 150 HP per flask" },
       { id: "essence_pack", name: "Rune Essence Crate", icon: "🔮", qty: 20, costGold: 60000, costGems: 0, desc: "Adds 20 Rune Essence to bag" },
@@ -978,7 +993,12 @@
       "🍖": { name: "Hearty Roast", tier: "T4", heal: 350, desc: "Roasted camp ration that restores +350 HP." },
       "✨": { name: "Fishing Fragment (T7–T8)", tier: "T7", heal: 0, desc: "Rare tidal fragment pulled from deep water spots." },
       "🕸️": { name: "Nydarax Relic (T8)", tier: "T8", heal: 0, desc: "Cursed spider relic dropped from Nydarax." },
-      "🦇": { name: "Bat Wing (T3–T6)", tier: "T3", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." }
+      "🦇": { name: "Bat Wing (T3–T6)", tier: "T3", heal: 0, desc: "Leathery trophy dropped by War Bat and Ancient War Bat." },
+      "🪓": { name: "Woodcutting Hatchet", tier: "T1", heal: 0, desc: "Skilling tool for chopping timber trees." },
+      "⛏️": { name: "Mining Pickaxe", tier: "T1", heal: 0, desc: "Skilling tool for mining ore and rune essence." },
+      "🎣": { name: "Angler Fishing Rod", tier: "T1", heal: 0, desc: "Skilling tool for fishing spots at lakes and docks." },
+      "🔨": { name: "Artisan Hammer", tier: "T1", heal: 0, desc: "Crafting tool used for smithing and item creation." },
+      "🧲": { name: "Auto-Loot Magnet", tier: "T4", heal: 0, desc: "Automatically collects nearby ground drops." }
     };
 
     const wrap = document.getElementById("game-wrap");
@@ -1028,12 +1048,12 @@
       player: { x: 2600, y: 6400, speed: 380, walkPhase: 0, flashUntil: 0, swingUntil: 0 },
       pet: { name: "Stovey", lv: 18, pct: 46, x: 2562, y: 6416, walkPhase: 0 },
       camera: { x: 2600, y: 6400, zoom: 1.05 },
-      joy: { active: false, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
+      joy: { active: false, moved: false, startX: 0, startY: 0, baseX: 110, baseY: 0, curX: 110, curY: 0, dx: 0, dy: 0 },
       floating: [],
       groundDrops: [],
       logs: [
-        { cls: "sys", text: "Stovey: v23.1 Loop Crash Fixed!" },
-        { cls: "combat", text: "WavyJaVy: 3rd-hit splice & auto-loot guarded" }
+        { cls: "sys", text: "Stovey: v23.2 Camp Chest, Bank & Merchant Fixed!" },
+        { cls: "combat", text: "WavyJaVy: Tap Chest, Bank or Tool Merchant in camp" }
       ],
       activeModal: null,
       inspectedIdx: null,
@@ -1430,6 +1450,32 @@
       saveGame(false);
       updateHud();
       renderModal();
+    }
+
+    function openChestIfEligible(ch) {
+      if (!ch) return false;
+      if (ch.opened) {
+        spawnFloat(ch.x, ch.y - 26, "Already Opened", "#b5a694", 12);
+        return true;
+      }
+      if (Math.hypot(ch.x - game.player.x, ch.y - game.player.y) > 130) {
+        spawnFloat(ch.x, ch.y - 28, "Move closer to Chest", "#ffe07d", 12);
+        pushLog("sys", `Move closer to ${ch.label} to open it.`);
+        return true;
+      }
+      ch.opened = true;
+      if (!game.chestsOpened.includes(ch.id)) game.chestsOpened.push(ch.id);
+      game.gold += ch.gold;
+      game.gems += ch.gems;
+      addInventoryItem(ch.icon, 1);
+      playTone(680, 0.14, "triangle");
+      pulseVibrate(50);
+      spawnParticles(ch.x, ch.y - 12, "#ffe07d", 9);
+      spawnFloat(ch.x, ch.y - 34, `${ch.label}: +${ch.gems}💎 +${ch.icon}`, "#ffe07d", 14);
+      pushLog("sys", `Opened ${ch.label}! +${ch.gold.toLocaleString()}g, +${ch.gems}💎, +1 ${ch.icon}`);
+      saveGame(false);
+      updateHud();
+      return true;
     }
 
     function syncBindBanner() {
@@ -1947,6 +1993,16 @@
         ctx.fillText(tw.label, tw.x, tw.y - 100);
       }
 
+      for (const st of CAMP_STATIONS) {
+        drawPixelRect(st.x - 16, st.y - 14, 32, 26, "#c78b36", "#2b1808", 2);
+        ctx.font = "16px sans-serif";
+        ctx.textAlign = "center";
+        ctx.fillText(st.icon, st.x, st.y + 5);
+        ctx.font = "bold 10px monospace";
+        ctx.fillStyle = "#fff3d1";
+        ctx.fillText(st.label, st.x, st.y - 20);
+      }
+
       for (const pt of PORTALS) {
         drawPixelRect(pt.x - 20, pt.y - 20, 40, 40, "#4e3480", "#b892ff", 3);
         ctx.font = "bold 11px monospace";
@@ -2415,25 +2471,15 @@
       const eff = getEffectiveStats();
 
       for (const ch of TREASURE_CHESTS) {
-        if (!ch.opened && Math.hypot(ch.x - p.x, ch.y - p.y) < 55) {
-          ch.opened = true;
-          game.chestsOpened.push(ch.id);
-          game.gold += ch.gold;
-          game.gems += ch.gems;
-          addInventoryItem(ch.icon, 1);
-          playTone(680, 0.14, "triangle");
-          pulseVibrate(50);
-          spawnFloat(ch.x, ch.y - 34, `${ch.label}: +${ch.gems}💎 +${ch.icon}`, "#ffe07d", 14);
-          pushLog("sys", `Opened ${ch.label}! +${ch.gold.toLocaleString()}g, +${ch.gems}💎, +1 ${ch.icon}`);
-          saveGame(false);
-          updateHud();
+        if (!ch.opened && Math.hypot(ch.x - p.x, ch.y - p.y) < 70) {
+          openChestIfEligible(ch);
           return;
         }
       }
 
       for (const pt of PORTALS) {
         if (Math.hypot(pt.x - p.x, pt.y - p.y) < 55) {
-          teleportTo(pt.toX, pt.toY, pt.label);
+          teleportTo(pt.toX, pt.y, pt.label);
           return;
         }
       }
@@ -2500,6 +2546,55 @@
       damageMob(target, dmg, critRoll, now);
     }
 
+    function screenToWorld(clientX, clientY) {
+      const rect = canvas.getBoundingClientRect();
+      const sx = clientX - rect.left;
+      const sy = clientY - rect.top;
+      return {
+        x: (sx - canvas.width / 2) / game.camera.zoom + game.camera.x,
+        y: (sy - canvas.height / 2) / game.camera.zoom + game.camera.y
+      };
+    }
+
+    function handleWorldTapInteract(clientX, clientY) {
+      if (game.activeModal || game.inspectedIdx !== null) return false;
+      const pt = screenToWorld(clientX, clientY);
+
+      for (const ch of TREASURE_CHESTS) {
+        if (Math.hypot(pt.x - ch.x, pt.y - ch.y) <= 44) {
+          openChestIfEligible(ch);
+          return true;
+        }
+      }
+
+      for (const st of CAMP_STATIONS) {
+        if (Math.hypot(pt.x - st.x, pt.y - st.y) <= 44) {
+          if (Math.hypot(st.x - game.player.x, st.y - game.player.y) > 150) {
+            spawnFloat(st.x, st.y - 34, `Move closer to ${st.label}`, "#ffe07d", 12);
+            pushLog("sys", `Walk closer to ${st.label} to interact.`);
+            return true;
+          }
+          playTone(540, 0.07, "triangle");
+          openModal(st.action);
+          return true;
+        }
+      }
+
+      for (const tw of TOWNS) {
+        if (Math.abs(pt.x - tw.x) <= tw.w / 2 && Math.abs(pt.y - tw.y) <= tw.h / 2) {
+          if (Math.hypot(tw.x - game.player.x, tw.y - game.player.y) > 190) {
+            spawnFloat(tw.x, tw.y - 34, "Move closer to Camp", "#ffe07d", 12);
+            return true;
+          }
+          playTone(540, 0.07, "triangle");
+          openModal("bank");
+          return true;
+        }
+      }
+
+      return false;
+    }
+
     const actionBtn = document.getElementById("action-btn");
     function startHoldAction() {
       cancelBindMode(true);
@@ -2525,14 +2620,22 @@
       const onJoySide = game.leftHanded ? (e.clientX > canvas.width * 0.45) : (e.clientX < canvas.width * 0.55);
       if (onJoySide) {
         game.joy.active = true;
+        game.joy.moved = false;
+        game.joy.startX = e.clientX;
+        game.joy.startY = e.clientY;
         game.joy.baseX = e.clientX;
         game.joy.baseY = e.clientY;
         game.joy.curX = e.clientX;
         game.joy.curY = e.clientY;
+      } else {
+        handleWorldTapInteract(e.clientX, e.clientY);
       }
     });
     canvas.addEventListener("pointermove", (e) => {
       if (!game.joy.active) return;
+      if (Math.hypot(e.clientX - game.joy.startX, e.clientY - game.joy.startY) > 10) {
+        game.joy.moved = true;
+      }
       const maxR = 44;
       const rawDx = e.clientX - game.joy.baseX;
       const rawDy = e.clientY - game.joy.baseY;
@@ -2544,8 +2647,12 @@
       game.joy.dx = dist > 6 ? Math.cos(angle) * (clamped / maxR) : 0;
       game.joy.dy = dist > 6 ? Math.sin(angle) * (clamped / maxR) : 0;
     });
-    window.addEventListener("pointerup", () => {
+    window.addEventListener("pointerup", (e) => {
+      if (game.joy.active && !game.joy.moved) {
+        handleWorldTapInteract(e.clientX, e.clientY);
+      }
       game.joy.active = false;
+      game.joy.moved = false;
       game.joy.dx = 0;
       game.joy.dy = 0;
     });
@@ -3085,7 +3192,7 @@
             </div>
           </div>
           <div class="stat-card">
-            <strong>Backup Save JSON (v23.1)</strong>
+            <strong>Backup Save JSON (v23.2)</strong>
             <textarea class="save-box" id="save-json-box">${jsonStr}</textarea>
             <div class="action-row">
               <button class="btn-apply" id="import-save-btn">Restore Save</button>
@@ -3193,6 +3300,46 @@
         });
         modalBody.querySelectorAll("[data-withdraw-icon]").forEach((btn) => {
           btn.onclick = () => withdrawFromBank(btn.dataset.withdrawIcon, 10);
+        });
+      } else if (game.activeModal === "tools") {
+        modalTitle.textContent = "Verdant Camp Tool Merchant";
+        modalBody.innerHTML = `
+          <div class="shop-grid">
+            ${TOOL_ITEMS.map((item) => {
+              const ownedMagnet = item.id === "tool_magnet" && game.autoLootUnlocked;
+              const costLabel = ownedMagnet ? "OWNED" : `🪙 ${item.costGold.toLocaleString()}`;
+              return `
+                <div class="shop-card">
+                  <div>
+                    <div class="shop-meta">${item.icon} ${item.name} (x${item.qty})</div>
+                    <div class="shop-sub">${item.desc}</div>
+                  </div>
+                  <button class="shop-action" data-tool-id="${item.id}">${costLabel}</button>
+                </div>
+              `;
+            }).join("")}
+          </div>
+        `;
+        modalBody.querySelectorAll("[data-tool-id]").forEach((btn) => {
+          btn.onclick = () => {
+            const tool = TOOL_ITEMS.find((t) => t.id === btn.dataset.toolId);
+            if (!tool) return;
+            if (tool.id === "tool_magnet" && game.autoLootUnlocked) return;
+            if (game.gold < tool.costGold) return pushLog("sys", "Not enough gold for that tool.");
+            game.gold -= tool.costGold;
+            if (tool.id === "tool_magnet") {
+              game.autoLootUnlocked = true;
+              syncPickupButton();
+              pushLog("sys", "Unlocked Auto-Loot Magnet!");
+            } else {
+              addInventoryItem(tool.icon, tool.qty);
+              pushLog("sys", `Bought ${tool.name} (x${tool.qty})`);
+            }
+            playTone(580, 0.07, "triangle");
+            saveGame(false);
+            updateHud();
+            renderModal();
+          };
         });
       } else if (game.activeModal === "shop") {
         modalTitle.textContent = "Aros Supply Shop";
@@ -3419,7 +3566,6 @@
           game.mapDrag.lastY = e.clientY;
           drawWorldMapCanvas();
         });
-        window.addEventListener("pointerup", () => { game.mapDrag.active = false; });
 
         modalBody.querySelectorAll("[data-wp]").forEach((btn) => {
           btn.onclick = () => {
@@ -3435,6 +3581,8 @@
       modalBody.scrollTop = prevScroll;
     }
 
+    window.addEventListener("pointerup", () => { game.mapDrag.active = false; });
+
     document.getElementById("minimap-wrap").onclick = () => openModal("map");
     document.getElementById("event-badge").onclick = () => { cancelBindMode(true); openModal("bank"); };
     document.getElementById("slayer-badge").onclick = () => { cancelBindMode(true); openModal("slayer"); };
@@ -3449,6 +3597,7 @@
     document.getElementById("switch-skills").onclick = () => openModal("skills");
     document.getElementById("switch-slayer").onclick = () => openModal("slayer");
     document.getElementById("switch-bank").onclick = () => openModal("bank");
+    document.getElementById("switch-tools").onclick = () => openModal("tools");
     document.getElementById("switch-dex").onclick = () => openModal("dex");
     document.getElementById("switch-backup").onclick = () => openModal("backup");
     document.getElementById("buy-btn").onclick = () => openModal("shop");
